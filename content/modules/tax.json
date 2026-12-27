@@ -1,0 +1,437 @@
+{
+  "id": "tax",
+  "title": "GST & TDS",
+  "area": "FI",
+  "summary": "Condition-based GST: access sequence, condition types, account keys, GL accounts, tax procedure, tax codes. Extended withholding tax for TDS: business places, sections, types, codes and accounts.",
+  "notes": "GST and withholding tax (TDS) for India, using the condition-based procedure TAXINN. OBYZ leads to access sequence, condition types and procedure; the individual T-codes are OBQ2, OBQ1 and OBQ3. Check which opens on your system.",
+  "steps": [
+    {
+      "id": "tax.access-seq",
+      "title": "Define access sequence",
+      "tcode": "OBYZ (OBQ2)",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Tax on Sales/Purchases → Basic Settings → Check Calculation Procedure → Access Sequences",
+      "why": "The search strategy for a tax rate: which combinations of fields (e.g. country + tax code, or region + material) are read, in order, to find the condition record.",
+      "needs": [],
+      "key_fields": "Access sequence (4 chars), accesses: condition table, requirement, exclusive flag",
+      "check_table": "T682 (access sequences), T682I (accesses)",
+      "example": "Use the standard JGST / MWST for India; copy only if you need a new field.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST / VAT",
+      "advanced": false
+    },
+    {
+      "id": "tax.condition-types",
+      "title": "Define condition types",
+      "tcode": "OBYZ (OBQ1)",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Tax on Sales/Purchases → Basic Settings → Check Calculation Procedure → Define Condition Types",
+      "why": "One condition type per tax component: e.g. JICG input CGST, JISG input SGST, JIIG input IGST, JOCG / JOSG / JOIG output. Each points to an access sequence.",
+      "needs": [
+        "tax.access-seq"
+      ],
+      "key_fields": "Condition type, condition class D (taxes), calculation type A (percentage), access sequence",
+      "check_table": "T685 / T685A",
+      "example": "TAXINN condition types JICG, JISG, JIIG (input) and JOCG, JOSG, JOIG (output).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST / VAT",
+      "advanced": false
+    },
+    {
+      "id": "tax.account-keys",
+      "title": "Create account keys (account types)",
+      "tcode": "OBCN",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Tax on Sales/Purchases → Basic Settings → Check and Change Settings for Tax Processing",
+      "why": "The account key (transaction / process key) links a tax line to a GL account through OB40, and sets whether it is input or output tax, deductible or not.",
+      "needs": [],
+      "key_fields": "Process key (e.g. JIC, JIS, JII, JOC, JOS, JOI), tax type (input / output), non-deductible flag",
+      "check_table": "T007B",
+      "example": "JIC input CGST, JIS input SGST, JII input IGST; JOC / JOS / JOI output.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST / VAT",
+      "advanced": false
+    },
+    {
+      "id": "tax.gst-accounts",
+      "title": "Create GL accounts for taxes",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "One GL account per tax component and direction, flagged \"post automatically only\" with tax category < (input) or > (output).",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Balance sheet accounts, tax category < or >, post automatically",
+      "check_table": "SKB1-MWSKZ",
+      "example": "FMH1: 250100 Input CGST, 250200 Input SGST, 250300 Input IGST; 140100 Output CGST, 140200 Output SGST, 140300 Output IGST.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST / VAT",
+      "advanced": false
+    },
+    {
+      "id": "tax.assign-accounts",
+      "title": "Assign GL accounts to account keys",
+      "tcode": "OB40",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Tax on Sales/Purchases → Posting → Define Tax Accounts",
+      "why": "For each account key, the GL account the tax amount posts to. Rules can split by tax code.",
+      "needs": [
+        "tax.account-keys",
+        "tax.gst-accounts"
+      ],
+      "key_fields": "Chart of accounts, transaction (account key), rules (by tax code), GL account",
+      "check_table": "T030K",
+      "example": "FMCA: JIC → 250100, JIS → 250200, JII → 250300.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST / VAT",
+      "advanced": false
+    },
+    {
+      "id": "tax.procedure",
+      "title": "Define tax procedure",
+      "tcode": "OBYZ (OBQ3)",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Tax on Sales/Purchases → Basic Settings → Check Calculation Procedure → Define Procedures",
+      "why": "The calculation procedure lists the condition types in steps, with the base amount, subtotals and account key for each tax line.",
+      "needs": [
+        "tax.condition-types",
+        "tax.account-keys"
+      ],
+      "key_fields": "Procedure (e.g. TAXINN), steps, condition type, from step (base), account key",
+      "check_table": "T683, T683S",
+      "example": "TAXINN: base amount, then JICG + JISG (intra-state) or JIIG (inter-state).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST / VAT",
+      "advanced": false
+    },
+    {
+      "id": "tax.procedure-country",
+      "title": "Assign tax procedure to country",
+      "tcode": "OBBG",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Tax on Sales/Purchases → Basic Settings → Assign Country to Calculation Procedure",
+      "why": "Every company code in the country uses this procedure for its tax codes.",
+      "needs": [
+        "tax.procedure"
+      ],
+      "key_fields": "Country, procedure",
+      "check_table": "T005-KALSM",
+      "example": "IN → TAXINN (AE → TAXAE for FMD1).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST / VAT",
+      "advanced": false
+    },
+    {
+      "id": "tax.codes",
+      "title": "Create tax codes and maintain tax rates",
+      "tcode": "FTXP (rates: FV11 for TAXINN)",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Tax on Sales/Purchases → Calculation → Define Tax Codes for Sales and Purchases",
+      "why": "A tax code (2 chars) holds the tax type and, in TAXINJ, the rates. In condition-based TAXINN the rates are condition records maintained with FV11 / FV12; FTXP still defines the code.",
+      "needs": [
+        "tax.procedure-country"
+      ],
+      "key_fields": "Country, tax code, tax type V (input) / A (output), percentage per condition type",
+      "check_table": "T007A (codes), T007S (texts), A003 / KONP (condition records)",
+      "example": "G1 Input GST 18% intra-state (CGST 9 + SGST 9), G2 Input IGST 18%; O1 / O2 output.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST master data",
+      "advanced": false
+    },
+    {
+      "id": "tax.base-gl",
+      "title": "Activate tax indicator for base GL accounts",
+      "tcode": "FS00",
+      "spro": "GL master: FS00 (company code data, tax category)",
+      "why": "Accounts that carry the taxable amount (expense, stock, revenue) need a tax category: * (any), - (input only), + (output only), or a fixed code; \"posting without tax allowed\" if needed.",
+      "needs": [
+        "tax.codes"
+      ],
+      "key_fields": "Tax category, posting without tax allowed",
+      "check_table": "SKB1-MWSKZ, SKB1-XMWNO",
+      "example": "FMH1: 450100 Repairs → tax category -.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST master data",
+      "advanced": false
+    },
+    {
+      "id": "tax.test",
+      "title": "Post vendor invoice with GST",
+      "tcode": "FB60",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document Entry → Invoice",
+      "why": "Tick \"Calculate tax\" and enter tax code G1: SAP adds CGST and SGST lines to the input tax accounts.",
+      "needs": [
+        "tax.base-gl",
+        "ap.vendor"
+      ],
+      "key_fields": "Vendor, amount, tax code, calculate tax",
+      "check_table": "BSET (tax lines), BSEG",
+      "example": "FMH1: ₹1,18,000 incl. 18% GST: 1,00,000 to 450100, 9,000 to 250100, 9,000 to 250200.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "GST testing",
+      "advanced": false
+    },
+    {
+      "id": "tax.business-places",
+      "title": "Define business places",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Basic Settings → India → Define Business Places",
+      "why": "The business place is the registered location for TDS and GST returns (one per state registration). Certificates and challans are numbered per business place.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Company code, business place (4 chars), name, address",
+      "check_table": "J_1BBRANCH",
+      "example": "FMH1: TS01 Telangana (Hyderabad).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.section-codes",
+      "title": "Define section codes",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Basic Settings → India → Define Section Codes",
+      "why": "The section code (TAN-level unit) groups TDS for remittance and returns; usually linked to a business place.",
+      "needs": [
+        "tax.business-places"
+      ],
+      "key_fields": "Company code, section code, name, business place for logical place",
+      "check_table": "SECCODE",
+      "example": "FMH1: TS01 Hyderabad, linked to business place TS01.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.wht-keys",
+      "title": "Define withholding tax keys",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Basic Settings → Define Official Withholding Tax Keys",
+      "why": "The official key = the income-tax section (194C contractors, 194J professional fees, 194I rent, 194Q purchase of goods).",
+      "needs": [],
+      "key_fields": "Country, official WHT key, description",
+      "check_table": "T059O (check)",
+      "example": "IN: 194C, 194J, 194I, 194Q.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.wht-type-invoice",
+      "title": "Define withholding tax type for invoice posting",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Calculation → Withholding Tax Type → Define Withholding Tax Type for Invoice Posting",
+      "why": "TDS deducted when the invoice is booked (the normal Indian case: deduct on credit or payment, whichever is earlier).",
+      "needs": [],
+      "key_fields": "Country, WHT type, base amount (net / gross), rounding, accumulation, minimum check",
+      "check_table": "T059P",
+      "example": "IN: C1 194C on invoice, J1 194J on invoice.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.wht-type-payment",
+      "title": "Define withholding tax type for payment posting",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Calculation → Withholding Tax Type → Define Withholding Tax Type for Payment Posting",
+      "why": "TDS deducted only when paying, e.g. on advances paid before an invoice exists.",
+      "needs": [],
+      "key_fields": "Country, WHT type, base amount, posting with payment",
+      "check_table": "T059P",
+      "example": "IN: C2 194C on advance payment.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.wht-codes",
+      "title": "Define withholding tax codes",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Calculation → Withholding Tax Codes → Define Withholding Tax Codes",
+      "why": "Per WHT type, the code with the rate and the official key (section).",
+      "needs": [
+        "tax.wht-type-invoice",
+        "tax.wht-keys"
+      ],
+      "key_fields": "Country, WHT type, WHT code, official key, percentage, base %",
+      "check_table": "T059Z",
+      "example": "C1 / C1: 194C 1% (individuals), C1 / C2: 194C 2% (others); J1 / J1: 194J 10%.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.recipient-types",
+      "title": "Check recipient types",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Basic Settings → Check Recipient Types",
+      "why": "Recipient type distinguishes companies (CO) from others (OT / individuals) so returns can report them separately.",
+      "needs": [
+        "tax.wht-type-invoice"
+      ],
+      "key_fields": "Country, WHT type, recipient type, description",
+      "check_table": "T059A",
+      "example": "C1: CO company, OT others.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.wht-assign-cc",
+      "title": "Assign withholding tax types to company codes",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Company Code → Assign Withholding Tax Types to Company Codes",
+      "why": "Activates each WHT type for the company code, with validity dates and whether the company code itself is subject (self-withholding).",
+      "needs": [
+        "tax.wht-codes"
+      ],
+      "key_fields": "Company code, WHT type, recipient type, WHT agent flag, from / to dates",
+      "check_table": "T001WT",
+      "example": "FMH1: C1, C2, J1 from 01.04.2026.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.ewt-activate",
+      "title": "Activate extended withholding tax",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Company Code → Activate Extended Withholding Tax",
+      "why": "One switch per company code; once activated and used, it cannot be undone.",
+      "needs": [
+        "tax.wht-assign-cc"
+      ],
+      "key_fields": "Company code, extended WHT active",
+      "check_table": "T001-WT_NEWWT",
+      "example": "Tick for FMH1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.tds-gl",
+      "title": "Create GL account for TDS payable",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "A liability account per section for TDS deducted and payable to the government.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Balance sheet, group LIAB, post automatically",
+      "check_table": "SKB1",
+      "example": "FMH1: 140500 TDS payable 194C, 140510 TDS payable 194J.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.wht-accounts",
+      "title": "Define accounts for withholding tax to be paid over",
+      "tcode": "OBWW",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Postings → Accounts for Withholding Tax → Define Accounts for Withholding Tax to be Paid Over",
+      "why": "Account determination (transaction WIT) for each WHT type and code.",
+      "needs": [
+        "tax.tds-gl",
+        "tax.wht-codes"
+      ],
+      "key_fields": "Chart of accounts, WHT type, WHT code, GL account",
+      "check_table": "T030 (KTOSL = WIT)",
+      "example": "FMCA: C1 → 140500, J1 → 140510.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.cc-settings",
+      "title": "Maintain company code settings (India)",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Withholding Tax → Extended Withholding Tax → Basic Settings → India → Maintain Company Code Settings",
+      "why": "India-specific: TAN number, document type for remittance challan, number groups for certificates.",
+      "needs": [
+        "tax.ewt-activate"
+      ],
+      "key_fields": "Company code, TAN, document type for challans, certificate number groups",
+      "check_table": "J_1IEWT_COMP (check)",
+      "example": "FMH1: TAN HYDF00000A, remittance document type SA.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Withholding tax / TDS",
+      "advanced": false
+    },
+    {
+      "id": "tax.vendor-wht",
+      "title": "Maintain withholding tax codes in vendor master",
+      "tcode": "FK02",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Master Records → Change → Company code data → Withholding tax",
+      "why": "Each vendor gets the WHT types and codes that apply, with \"liable\" ticked and recipient type.",
+      "needs": [
+        "tax.wht-codes",
+        "ap.vendor"
+      ],
+      "key_fields": "WHT type, WHT code, liable, recipient type, exemption",
+      "check_table": "LFBW",
+      "example": "Vendor 100001 (works contractor): C1 / C2, liable, recipient type OT.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "TDS master data",
+      "advanced": false
+    },
+    {
+      "id": "tax.pan",
+      "title": "Maintain PAN number",
+      "tcode": "J1ID",
+      "spro": "Logistics – General → Tax on Goods Movements → India → Master Data → CIN Master Data (J1ID) → Vendor excise details",
+      "why": "PAN (and in ECC India the CIN vendor details) used on TDS returns and certificates.",
+      "needs": [
+        "ap.vendor"
+      ],
+      "key_fields": "Vendor, PAN, PAN valid from",
+      "check_table": "J_1IMOVEND",
+      "example": "Vendor 100001: PAN ABCDE1234F.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "TDS master data",
+      "advanced": false
+    }
+  ]
+}

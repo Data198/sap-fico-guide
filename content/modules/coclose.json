@@ -1,0 +1,252 @@
+{
+  "id": "coclose",
+  "title": "CO month-end closing (manufacturing)",
+  "area": "CO",
+  "summary": "The month-end CO sequence in a factory, in the order it has to run: periods, cost centre allocations, overhead, WIP, variances, settlement, material ledger, CO-PA, reconciliation.",
+  "notes": "Case company: FMA1 = Fictional Motors Auto Components Pvt Ltd, a manufacturer in the group (brake pads and clutch plates). Plants FA01 Hosur and FA02 Pune, controlling area FMA1. Every T-code and SPRO path is unverified until you have opened it in your own ECC system. The order matters: a step that runs too early reads incomplete data. Senders must be cleared before their receivers are analysed. S/4: Fiori 'Manage your closing' / Financial Closing cockpit (SAP Advanced Financial Closing) schedules these; ECC uses the Schedule Manager (SCMA).",
+  "steps": [
+    {
+      "id": "coclose.periods",
+      "title": "Open and lock CO periods",
+      "tcode": "OKP1",
+      "spro": "Controlling → General Controlling → Maintain Period Lock",
+      "why": "Locks business transactions per period in CO (for example plan changes or allocations in closed months), separately from the FI posting periods in OB52.",
+      "needs": [
+        "cobase.versions"
+      ],
+      "key_fields": "Controlling area, fiscal year, version, period, transaction",
+      "check_table": "",
+      "example": "Lock April 2027 actual assessment after the closing is signed off",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.accruals",
+      "title": "Cost accruals (optional)",
+      "tcode": "KSA3",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Period-End Closing → Single Functions → Accrual Calculation",
+      "why": "Spreads annual costs (bonus, leave encashment) evenly across months in CO, using an overhead structure, so monthly product costs aren't distorted.",
+      "needs": [
+        "cca.actual-post"
+      ],
+      "key_fields": "Overhead structure, period",
+      "check_table": "COEP",
+      "example": "Annual bonus 8.33% of wages accrued monthly",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.repost",
+      "title": "Periodic reposting",
+      "tcode": "KSW5",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Period-End Closing → Single Functions → Periodic Reposting",
+      "why": "Moves costs collected on a clearing cost centre (for example a shared telephone bill) to the real users, keeping the original cost element. Runs first.",
+      "needs": [
+        "cca.actual-post"
+      ],
+      "key_fields": "Cycle, period",
+      "check_table": "COEP",
+      "example": "Telephone clearing centre → departments by extension count",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.distribution",
+      "title": "Distribution",
+      "tcode": "KSV5",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Period-End Closing → Single Functions → Distribution",
+      "why": "Distributes primary costs from service centres (power) to production centres.",
+      "needs": [
+        "cca.distribution"
+      ],
+      "key_fields": "Cycle, period, test run",
+      "check_table": "COEP",
+      "example": "Power → production centres by KWH",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.assessment",
+      "title": "Assessment",
+      "tcode": "KSU5",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Period-End Closing → Single Functions → Assessment",
+      "why": "Clears admin, stores and maintenance centres to the production centres.",
+      "needs": [
+        "cca.assessment",
+        "coclose.distribution"
+      ],
+      "key_fields": "Cycle, period, test run",
+      "check_table": "COEP",
+      "example": "Admin → production by HEADS",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.cca-variance",
+      "title": "Cost centre variances",
+      "tcode": "KSS2",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Period-End Closing → Single Functions → Variances",
+      "why": "Once allocations are complete, calculate target/actual variances on production cost centres (activity prices too low or high).",
+      "needs": [
+        "coclose.assessment",
+        "cca.variance"
+      ],
+      "key_fields": "Cost centre group, period",
+      "check_table": "COSS",
+      "example": "Press shop under-absorbed by ₹2.3 lakh",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.overhead",
+      "title": "Overhead on production orders",
+      "tcode": "CO43",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Cost Object Controlling → Product Cost by Order → Period-End Closing → Collective Processing → Overhead",
+      "why": "Applies overhead to all orders of the plant using the costing sheet.",
+      "needs": [
+        "pco.overhead"
+      ],
+      "key_fields": "Plant, period, test run",
+      "check_table": "COEP",
+      "example": "All FA01 orders, April 2027",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.wip",
+      "title": "WIP collective",
+      "tcode": "KKAO",
+      "spro": "… → Product Cost by Order → Period-End Closing → Collective Processing → Work in Process",
+      "why": "Calculates WIP for all open orders of the plant.",
+      "needs": [
+        "coclose.overhead",
+        "pco.wip"
+      ],
+      "key_fields": "Plant, period, RA version",
+      "check_table": "COSB",
+      "example": "WIP ₹1.2 crore across 14 open orders",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.variance",
+      "title": "Variances collective",
+      "tcode": "KKS1",
+      "spro": "… → Product Cost by Order → Period-End Closing → Collective Processing → Variances",
+      "why": "Calculates variances for all delivered or technically complete orders.",
+      "needs": [
+        "coclose.overhead",
+        "pco.variance"
+      ],
+      "key_fields": "Plant, period, target cost version",
+      "check_table": "COSB",
+      "example": "Variances on 22 completed orders",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.settle-orders",
+      "title": "Settle production and internal orders",
+      "tcode": "CO88 / KO8G",
+      "spro": "… → Product Cost by Order → Period-End Closing → Collective Processing → Settlement",
+      "why": "Settles WIP and variances to FI and CO-PA, and internal orders to their receivers.",
+      "needs": [
+        "coclose.wip",
+        "coclose.variance",
+        "io.settle"
+      ],
+      "key_fields": "Plant or selection variant, period, processing type",
+      "check_table": "COEP",
+      "example": "Production variance to price differences and CO-PA",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.ml",
+      "title": "Material ledger closing",
+      "tcode": "CKMLCP",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Actual Costing/Material Ledger → Actual Costing → Edit Costing Run",
+      "why": "After all production orders are settled, roll actual differences up the product chain and into COGS and stock.",
+      "needs": [
+        "coclose.settle-orders",
+        "ml.cockpit"
+      ],
+      "key_fields": "Costing run, period",
+      "check_table": "CKMLPP, MLDOC (S/4)",
+      "example": "April 2027 run for FA01",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.copa",
+      "title": "CO-PA assessment and checks",
+      "tcode": "KEU5 / KE30",
+      "spro": "Accounting → Controlling → Profitability Analysis → Actual Postings → Period-End Closing → Transfer Cost Center Costs/Process Costs → Assessment",
+      "why": "Assess remaining sales and admin costs to CO-PA, then run the profitability reports for management.",
+      "needs": [
+        "coclose.ml",
+        "copa.assessment"
+      ],
+      "key_fields": "Cycle, period",
+      "check_table": "CE1xxxx / ACDOCA",
+      "example": "Net margin by product line × channel",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "coclose.recon",
+      "title": "Reconcile CO with FI",
+      "tcode": "KALC / KE5Z / FAGLB03",
+      "spro": "Accounting → Controlling → Cost Element Accounting → Reconciliation Ledger",
+      "why": "Classic GL: run the reconciliation ledger (KALC). New GL: check that real-time integration posted cross-entity CO flows. Then reconcile the profit centre P&L to the company code P&L; balance on the dummy profit centre should be nil. S/4: one table, so the reconciliation becomes a sanity check.",
+      "needs": [
+        "coclose.copa",
+        "pca.reports"
+      ],
+      "key_fields": "Company code, period",
+      "check_table": "COFIS / FAGLFLEXT / ACDOCA",
+      "example": "FMA1 April: CO total costs = FI P&L costs; FA-DUMMY zero",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    }
+  ]
+}

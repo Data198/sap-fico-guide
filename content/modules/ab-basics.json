@@ -1,0 +1,143 @@
+{
+  "id": "ab-basics",
+  "title": "ABAP basics & architecture",
+  "area": "ABAP",
+  "summary": "What ERP and SAP are, the three-tier R/3 architecture, work processes, where ABAP code lives and runs, and the road from R/3 to S/4HANA.",
+  "notes": "ABAP steps are concepts and exercises, not configuration: tick 'Done in system' once you have tried the 'Try it in' part yourself.",
+  "steps": [
+    {
+      "id": "ab-basics.erp",
+      "title": "What ERP is",
+      "tcode": "",
+      "spro": "Lesson 1",
+      "why": "One integrated system for all the company's functions (buy, make, sell, account) with one database, so a goods receipt, its accounting entry and its cost are one event instead of three re-keyed records.",
+      "needs": [],
+      "key_fields": "Integration, single database, real-time posting",
+      "check_table": "",
+      "example": "A goods receipt (MIGO) posts stock and the GR/IR entry in FI at the same moment: no separate journal voucher.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "advanced": false
+    },
+    {
+      "id": "ab-basics.sap-name",
+      "title": "SAP: name and history",
+      "tcode": "",
+      "spro": "Lesson 1",
+      "why": "Interview warm-up questions. The official name is Systems, Applications and Products in Data Processing. Founded 1972 by five ex-IBM engineers near Mannheim, later headquartered in Walldorf; GmbH → AG (1988) → SE (2014). 'Real-time' is the R in R/3, not part of the name.",
+      "needs": [
+        "ab-basics.erp"
+      ],
+      "key_fields": "Founded 1972; Walldorf; SAP SE; R = real-time",
+      "check_table": "",
+      "example": "",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "advanced": false
+    },
+    {
+      "id": "ab-basics.features",
+      "title": "Features: integration, languages, licensing",
+      "tcode": "",
+      "spro": "Lesson 1",
+      "why": "Integration across modules, 40+ logon languages, and named-user licensing. Developers additionally need a developer access key registered for their user ID.",
+      "needs": [
+        "ab-basics.erp"
+      ],
+      "key_fields": "Named users by licence type; developer access key",
+      "check_table": "SE38 → ZTEST_HELLO → Create: does it ask for an access key?",
+      "example": "",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "advanced": false
+    },
+    {
+      "id": "ab-basics.three-tier",
+      "title": "Three-tier architecture",
+      "tcode": "",
+      "spro": "Lesson 1",
+      "why": "Presentation (SAP GUI, Fiori in S/4), application (application servers with dispatcher and work processes) and database (one per system). Tiers scale separately: more users means more application servers, while the data stays in one database.",
+      "needs": [
+        "ab-basics.features"
+      ],
+      "key_fields": "Presentation / application / database; dispatcher",
+      "check_table": "System → Status: application server, database system, SAP_BASIS release; SM51 for the list of servers",
+      "example": "Month-end: 2,000 users run reports at once. The system copes by adding application servers, not databases.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "advanced": false
+    },
+    {
+      "id": "ab-basics.work-processes",
+      "title": "Work processes",
+      "tcode": "SM50 / SM66",
+      "spro": "Lesson 1",
+      "why": "The dispatcher hands each request to a work process: dialog (screens), background (jobs), update (database writes after Save), enqueue (locks), spool (printing).",
+      "needs": [
+        "ab-basics.three-tier"
+      ],
+      "key_fields": "DIA, BGD, UPD/UP2, ENQ, SPO; SM50 one server, SM66 all servers",
+      "check_table": "SM50: count each type. SM37 background jobs, SM12 locks, SP01 spool",
+      "example": "The F110 payment run and the AFAB depreciation run run as background jobs (SM37).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "advanced": false
+    },
+    {
+      "id": "ab-basics.code-lives",
+      "title": "Where ABAP code lives and runs",
+      "tcode": "SE38 / SE80",
+      "spro": "Lesson 1",
+      "why": "Code is typed in the GUI, stored in the database as a repository object, and executed by work processes on the application server. The database holds business data, customising and the programs.",
+      "needs": [
+        "ab-basics.three-tier"
+      ],
+      "key_fields": "ABAP repository; source stored in the database; runtime on the application server",
+      "check_table": "SE38 → display the standard program RFITEMAR (the FBL5N report)",
+      "example": "FBL5N is just an ABAP program (RFITEMAR) reading BSID/BSAD: the same kind of program you will write.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "advanced": false
+    },
+    {
+      "id": "ab-basics.update-task",
+      "title": "The update task and document gaps",
+      "tcode": "SM13",
+      "spro": "Lesson 1",
+      "why": "After Save, the dialog work process hands database writes to an update work process. If the update fails, the document number is already used but no document exists: a gap in the number range that auditors ask about.",
+      "needs": [
+        "ab-basics.work-processes"
+      ],
+      "key_fields": "Asynchronous update; update request; number range gaps",
+      "check_table": "SM13: look for failed update requests (you may lack authorisation: note the message)",
+      "example": "'Document 100000045 posted' but FB03 can't find it → check SM13.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "advanced": false
+    },
+    {
+      "id": "ab-basics.r3-to-s4",
+      "title": "From R/3 to ECC to S/4HANA",
+      "tcode": "",
+      "spro": "Lesson 1",
+      "why": "R/2 mainframe (1979) → R/3 client-server (1992) → ECC 6.0 (2006) → S/4HANA (2015). ECC runs on many databases; S/4HANA runs only on HANA, with Fiori and the Universal Journal.",
+      "needs": [
+        "ab-basics.three-tier"
+      ],
+      "key_fields": "R/2, R/3, ECC 6.0, S/4HANA; ECC on any DB, S/4 only on HANA",
+      "check_table": "System → Status → component information: SAP_BASIS 740 means ABAP 7.40 syntax is available",
+      "example": "FI line items: BSEG in ECC, ACDOCA in S/4HANA.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "advanced": false
+    }
+  ]
+}

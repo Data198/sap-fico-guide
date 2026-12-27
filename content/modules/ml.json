@@ -1,0 +1,99 @@
+{
+  "id": "ml",
+  "title": "Material ledger & actual costing",
+  "area": "CO",
+  "summary": "Multiple currencies and valuations for inventory, and actual costing: rolling price and usage differences up the production chain to arrive at the actual cost of each product.",
+  "notes": "Case company: FMA1 = Fictional Motors Auto Components Pvt Ltd, a manufacturer in the group (brake pads and clutch plates). Plants FA01 Hosur and FA02 Pune, controlling area FMA1. Every T-code and SPRO path is unverified until you have opened it in your own ECC system. ECC: the Material Ledger is optional per plant (valuation area). S/4HANA: the Material Ledger is mandatory for inventory valuation; actual costing remains optional. Interview favourite: 'Why does S/4 force ML?' Because inventory valuation in several currencies lives there.",
+  "steps": [
+    {
+      "id": "ml.activate",
+      "title": "Activate the Material Ledger for the plant",
+      "tcode": "OMX1",
+      "spro": "Controlling → Product Cost Controlling → Actual Costing/Material Ledger → Activate Valuation Areas for Material Ledger",
+      "why": "Switches on the ML per valuation area (plant), and whether actual costing is active. In ECC a production start-up (CKMSTART) then converts existing materials.",
+      "needs": [
+        "pcp.material"
+      ],
+      "key_fields": "Valuation area, ML active, price determination binding/not binding",
+      "check_table": "T001K-MLBWA",
+      "example": "FA01: ML active, actual costing active",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "ml.currencies",
+      "title": "Currency types for the Material Ledger",
+      "tcode": "OMX2",
+      "spro": "Controlling → Product Cost Controlling → Actual Costing/Material Ledger → Assign Currency Types to Material Ledger Type",
+      "why": "Inventory can be valued in up to three currencies or valuations (company code currency, group currency, profit centre valuation). They must match the currencies in FI.",
+      "needs": [
+        "ml.activate"
+      ],
+      "key_fields": "ML type, currency types 10 (company code), 30 (group), 31 (group valuation)",
+      "check_table": "CURTP",
+      "example": "FMA1: 10 INR and 30 USD for the group",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "ml.price-det",
+      "title": "Price determination in the material master",
+      "tcode": "MM02 (Accounting 1)",
+      "spro": "Logistics → Materials Management → Material Master → Material → Change",
+      "why": "Price determination 3 (single/multi-level) collects price and exchange-rate differences in the ML and rolls them up at period end. Determination 2 (transaction-based) just records them. Price control stays S.",
+      "needs": [
+        "ml.activate"
+      ],
+      "key_fields": "Price determination (2 or 3), price control S",
+      "check_table": "MBEW-MLAST",
+      "example": "BP-100, SF-PLATE and RM-STEEL: price determination 3",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "ml.cockpit",
+      "title": "Actual costing run (costing cockpit)",
+      "tcode": "CKMLCP",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Actual Costing/Material Ledger → Actual Costing → Edit Costing Run",
+      "why": "Period-end steps: selection, determine sequence, single-level price determination, multi-level price determination, revaluation of consumption, WIP revaluation, post closing, mark/release. It moves differences from raw materials into semi-finished and finished goods and into COGS.",
+      "needs": [
+        "ml.price-det"
+      ],
+      "key_fields": "Costing run, period, plant, each step's flags and log",
+      "check_table": "CKMLHD, CKMLPP, CKMLCR, MLDOC (S/4)",
+      "example": "April 2027: steel price differences of ₹4.2 lakh roll from RM-STEEL into SF-PLATE and BP-100; the share consumed and sold goes to COGS",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "ml.reports",
+      "title": "Material price analysis",
+      "tcode": "CKM3N",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Actual Costing/Material Ledger → Material Ledger → Material Price Analysis",
+      "why": "Shows, per material and period, beginning stock, receipts, consumption and the differences per category, and the resulting periodic unit price (actual cost).",
+      "needs": [
+        "ml.cockpit"
+      ],
+      "key_fields": "Material, plant, period, currency/valuation",
+      "check_table": "CKMLPP, CKMLCR",
+      "example": "BP-100 April 2027: standard ₹824, actual ₹851",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    }
+  ]
+}

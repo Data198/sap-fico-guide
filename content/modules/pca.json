@@ -1,0 +1,190 @@
+{
+  "id": "pca",
+  "title": "Profit centre accounting",
+  "area": "CO",
+  "summary": "Profit centres by plant and product line, their hierarchy, assignments from materials and cost centres, and how they get a full P&L and balance sheet through New GL document splitting.",
+  "notes": "Order: set controlling area, hierarchy, profit centres, groups, report, default account assignment (OKB9). The controlling-area settings for PCA (0KE5) are in Controlling basics. Case company: FMA1 = Fictional Motors Auto Components Pvt Ltd, a manufacturer in the group (brake pads and clutch plates). Plants FA01 Hosur and FA02 Pune, controlling area FMA1. Every T-code and SPRO path is unverified until you have opened it in your own ECC system. ECC has two ways: classic EC-PCA (its own ledger, GLPCT) or New GL with the profit centre as an account assignment and document splitting. S/4: only the New GL way; the profit centre is a field in ACDOCA.",
+  "steps": [
+    {
+      "id": "pca.set-ca",
+      "title": "Set controlling area",
+      "tcode": "OKKS",
+      "spro": "Accounting → Controlling → Profit Center Accounting → Master Data → … (Environment → Set Controlling Area)",
+      "why": "Sets the controlling area for your session so CO transactions don't ask each time.",
+      "needs": [
+        "cobase.area"
+      ],
+      "key_fields": "Controlling area",
+      "check_table": "User parameter CAC",
+      "example": "Set the controlling area of the company you're working in (FMH1, FMM1, FMS1, FMA1 or FMD1).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Profit centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "pca.hierarchy",
+      "title": "Create profit centre hierarchy",
+      "tcode": "0KE5 / KCH5N",
+      "spro": "Controlling → Profit Center Accounting → Master Data → Define Standard Hierarchy",
+      "why": "All profit centres hang in this hierarchy; reports summarise along it.",
+      "needs": [
+        "cobase.pca-settings"
+      ],
+      "key_fields": "Hierarchy nodes",
+      "check_table": "SETHEADER (set class 0106)",
+      "example": "FMA1-PC → FA01 Hosur / FA02 Pune → Brake products / Clutch products",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Profit centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "pca.create",
+      "title": "Create profit centres",
+      "tcode": "KE51",
+      "spro": "Accounting → Controlling → Profit Center Accounting → Master Data → Profit Center → Individual Processing → Create",
+      "why": "Profit centres are the internal management units you want a P&L (and often a balance sheet) for: here plant × product line. They must be activated after creation.",
+      "needs": [
+        "pca.hierarchy"
+      ],
+      "key_fields": "Profit centre, valid from, name, person responsible, hierarchy area, company code assignment, segment",
+      "check_table": "CEPC, CEPCT",
+      "example": "FA01-BRAKE, FA01-CLUTCH, FA02-BRAKE; segment SEG-MFG",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Profit centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "pca.groups",
+      "title": "Profit centre groups",
+      "tcode": "KCH1",
+      "spro": "Accounting → Controlling → Profit Center Accounting → Master Data → Profit Center Group → Create",
+      "why": "Alternative groupings for reports (by product line across plants).",
+      "needs": [
+        "pca.create"
+      ],
+      "key_fields": "Group, nodes, profit centres",
+      "check_table": "SETHEADER",
+      "example": "ALL-BRAKE = FA01-BRAKE + FA02-BRAKE",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Profit centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "pca.reports",
+      "title": "Display profit centre report",
+      "tcode": "FBL3N / KE5Z / FAGLB03",
+      "spro": "Information System → Accounting → Controlling → Profit Center Accounting",
+      "why": "KE5Z line items, FAGLB03 GL balances with a profit centre filter, and plan/actual profit centre reports. Check: no balance on FA-DUMMY.",
+      "needs": [
+        "pca.assign"
+      ],
+      "key_fields": "Profit centre group, ledger, periods",
+      "check_table": "FAGLFLEXT (S/4: ACDOCA)",
+      "example": "April 2027 P&L of FA01-BRAKE vs FA01-CLUTCH",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Profit centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "pca.default-acct",
+      "title": "Default account assignment",
+      "tcode": "OKB9",
+      "spro": "Controlling → Cost Element Accounting → Master Data → Cost Elements → Automatic Creation / Edit Automatic Account Assignment",
+      "why": "Gives a cost element a default cost centre (or order, profit centre) per company code, so automatic postings like price differences or exchange differences don't fail for lack of a CO object.",
+      "needs": [
+        "co.primary-ce"
+      ],
+      "key_fields": "Company code, cost element, business area/valuation area, cost centre, profit centre",
+      "check_table": "TKA3A, TKA3C",
+      "example": "FMA1: 231000 price differences → cost centre FA01-PROD-CTRL",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Profit centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "pca.dummy",
+      "title": "Dummy profit centre",
+      "tcode": "KE59",
+      "spro": "Controlling → Profit Center Accounting → Master Data → Profit Center → Create Dummy Profit Center",
+      "why": "Catches postings where no profit centre could be found, so nothing is lost. A balance on it is a sign of missing assignments to fix.",
+      "needs": [
+        "cobase.pca-settings"
+      ],
+      "key_fields": "Dummy profit centre, hierarchy node",
+      "check_table": "CEPC",
+      "example": "FA-DUMMY",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "pca.assign",
+      "title": "Assign profit centres to master data",
+      "tcode": "KS02 / MM02 / 1KE4",
+      "spro": "Controlling → Profit Center Accounting → Assignments of Account Assignment Objects to Profit Centers",
+      "why": "The profit centre is derived, not keyed: from the cost centre (KS02), the material master (plant data / costing view, MM02), orders, assets. 1KE4 is the assignment monitor that shows what is still unassigned.",
+      "needs": [
+        "pca.create",
+        "cca.create"
+      ],
+      "key_fields": "Profit centre field on cost centre, material (per plant), order",
+      "check_table": "CSKS-PRCTR, MARC-PRCTR",
+      "example": "Material BP-100 brake pad set, plant FA01 → FA01-BRAKE; cost centre FA01-PRESS → FA01-BRAKE",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "pca.doc-split",
+      "title": "Document splitting by profit centre",
+      "tcode": "",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Business Transactions → Document Splitting",
+      "why": "Makes balance sheet lines (vendors, customers, taxes) carry a profit centre, so each profit centre gets a balanced balance sheet. Needs splitting characteristic PRCTR with zero balance and mandatory. In classic EC-PCA you used 1KEK transfers instead.",
+      "needs": [
+        "pca.create"
+      ],
+      "key_fields": "Splitting method, item categories per GL account, business transaction variants, document splitting characteristics (PRCTR, zero balance, mandatory), activation per company code",
+      "check_table": "FAGL_SPLIT_FLD, T8G10",
+      "example": "FMA1: split by profit centre and segment",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "pca.classic-transfer",
+      "title": "Transfer balance sheet items (classic EC-PCA)",
+      "tcode": "1KEK / 3KEH",
+      "spro": "Controlling → Profit Center Accounting → Actual Postings → Choose Additional Balance Sheet and P&L Accounts",
+      "why": "Classic only: 3KEH says which balance sheet accounts to copy into PCA; 1KEK moves payables and receivables to profit centres at month end. Know it for older systems; not used with document splitting.",
+      "needs": [
+        "cobase.pca-settings"
+      ],
+      "key_fields": "Accounts, period",
+      "check_table": "GLPCT",
+      "example": "Not used for FMA1",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    }
+  ]
+}

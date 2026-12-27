@@ -1,0 +1,156 @@
+{
+  "id": "cobase",
+  "title": "Controlling basics",
+  "area": "CO",
+  "summary": "The controlling area and its basic settings, needed before cost elements, cost centres and profit centres can be created.",
+  "notes": "The controlling area and its basic settings. The detailed CO topics come later, after AR and SD.",
+  "steps": [
+    {
+      "id": "cobase.area",
+      "title": "Define controlling area",
+      "tcode": "OKKP",
+      "spro": "Controlling → General Controlling → Organization → Maintain Controlling Area",
+      "why": "The organisational unit of CO (management accounting). Choosing 'cross-company-code cost accounting' lets one controlling area cover several company codes, but they must share the chart of accounts and fiscal year variant.",
+      "needs": [
+        "gl.coa",
+        "es.fyv"
+      ],
+      "key_fields": "Controlling area, name, currency type and currency, chart of accounts, fiscal year variant, company code assignment control",
+      "check_table": "TKA01",
+      "example": "FMH1, INR, FMCA, V3, 'controlling area same as company code' (one controlling area per company code). Each of the five companies gets its own: FMH1, FMM1, FMS1, FMA1, FMD1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Controlling",
+      "advanced": false
+    },
+    {
+      "id": "cobase.assign-cc",
+      "title": "Assign company code to controlling area",
+      "tcode": "OKKP / OX19",
+      "spro": "Enterprise Structure → Assignment → Controlling → Assign Company Code to Controlling Area",
+      "why": "Puts each company code under its controlling area. From here on, cost centres and profit centres can be created for it.",
+      "needs": [
+        "cobase.area",
+        "gl.assign-coa",
+        "es.assign-fyv"
+      ],
+      "key_fields": "Controlling area → company codes",
+      "check_table": "TKA02",
+      "example": "With 'Controlling area same as company code' the assignment is automatic: FMH1 ← FMH1. Nothing to do in OX19; OKKP's 'Assignment of company code(s)' just shows it.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Controlling",
+      "advanced": false
+    },
+    {
+      "id": "cobase.components",
+      "title": "Activate components in the controlling area",
+      "tcode": "OKKP",
+      "spro": "Controlling → General Controlling → Organization → Maintain Controlling Area → Activate Components/Control Indicators",
+      "why": "Decides which parts of CO are live for this controlling area: cost centres, order management, profitability analysis, profit centre accounting, activity-based costing. A component that is not switched on here cannot be posted to later.",
+      "needs": [
+        "cobase.assign-cc"
+      ],
+      "key_fields": "Cost centres: component active; AA: order management; profitability analysis; profit centre; commitment management; 'all currencies'",
+      "check_table": "TKA00, TKA01",
+      "example": "FMH1: cost centres active, orders active, commitment management on, profit centre ticked; CO-PA switched on later (FMH1 and FMA1).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Controlling",
+      "advanced": false
+    },
+    {
+      "id": "cobase.number-ranges",
+      "title": "Number ranges for CO documents",
+      "tcode": "KANK",
+      "spro": "Controlling → General Controlling → Organization → Maintain Number Ranges for Controlling Documents",
+      "why": "Every CO posting (activity allocation, assessment, settlement) gets a CO document number. Business transactions are grouped and each group gets a range. Without it, the first allocation fails.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Business transaction groups (RKU1, RKP1, KAMV…), number interval",
+      "check_table": "TKA01, NRIV",
+      "example": "FMH1: copy the ranges from controlling area 1000 in IDES, then check each group",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Controlling",
+      "advanced": false
+    },
+    {
+      "id": "cobase.versions",
+      "title": "Maintain plan/actual versions",
+      "tcode": "OKEQ / OKEVN",
+      "spro": "Controlling → General Controlling → Organization → Maintain Versions",
+      "why": "Version 0 holds actual data and the main plan. Extra versions hold alternative plans (optimistic, revised budget). Settings per fiscal year decide whether plan prices are calculated and which exchange rate type plan data uses.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Version, plan/actual flag, settings per fiscal year (integrated planning, plan price calculation)",
+      "check_table": "TKVS, TKA07",
+      "example": "Version 0 for FY 2027; version 1 = 'Revised budget after Q2'",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Controlling",
+      "advanced": false
+    },
+    {
+      "id": "cobase.pca-settings",
+      "title": "Controlling area settings for PCA",
+      "tcode": "0KE5",
+      "spro": "Controlling → Profit Center Accounting → Basic Settings → Controlling Area Settings → Maintain Controlling Area Settings",
+      "why": "Names the standard hierarchy of profit centres, the dummy profit centre, and the PCA currency. With New GL and no classic EC-PCA ledger, much of this is still needed for the master data.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Standard hierarchy, dummy profit centre, PCA currency type, valuation view",
+      "check_table": "TKA01, TKA03",
+      "example": "FMH1: hierarchy FMH1-PC, currency INR",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Controlling",
+      "advanced": false
+    },
+    {
+      "id": "cobase.rti",
+      "title": "Real-time integration CO → FI (New GL)",
+      "tcode": "FAGLCOFIVARC",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Ledgers → Real-Time Integration of Controlling with Financial Accounting → Define Variants for Real-Time Integration",
+      "why": "In ECC, a CO-only posting (for example assessing maintenance cost from one cost centre to another in a different profit centre) changes profit centre or functional area totals. Real-time integration pushes those CO postings to the GL so the profit centre P&L stays right. Not needed in S/4, where CO and FI are one document.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Variant, key date, which CO transactions are transferred (cross-profit-centre, cross-company), assignment to company codes",
+      "check_table": "FAGL_COFI_VARC",
+      "example": "Variant FMV1: transfer when the profit centre or functional area changes; assign FMA1",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "cobase.recon-ledger",
+      "title": "Reconciliation ledger (classic GL only)",
+      "tcode": "KALA",
+      "spro": "Controlling → Cost Element Accounting → Reconciliation Ledger → Activate/Deactivate Reconciliation Ledger",
+      "why": "The classic-GL way to make cross-company or cross-business-area CO postings visible in FI, using a month-end run (KALC). Learn it for interviews about older systems. With New GL use real-time integration; in S/4 neither is needed.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Controlling area, active indicator, document type",
+      "check_table": "COFIS",
+      "example": "Not used for FMH1, because New GL is active",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "co",
+  "title": "Cost element accounting",
+  "area": "CO",
+  "summary": "Primary and secondary cost elements and cost element groups: the link that carries costs and revenues from FI into CO and between CO objects.",
+  "notes": "Controlling → Cost Element Accounting. Controlling area, number ranges and versions are in Controlling basics. Case company: FMA1 = Fictional Motors Auto Components Pvt Ltd, a manufacturer in the group (brake pads and clutch plates). Plants FA01 Hosur and FA02 Pune, controlling area FMA1. Every T-code and SPRO path is unverified until you have opened it in your own ECC system. S/4HANA: cost elements are no longer separate master data. They are GL accounts (FS00) with a cost element category, and FI and CO post to the same Universal Journal (ACDOCA), so real-time integration and the reconciliation ledger disappear.",
+  "steps": [
+    {
+      "id": "co.primary-ce",
+      "title": "Create primary cost elements",
+      "tcode": "KA01",
+      "spro": "Accounting → Controlling → Cost Element Accounting → Master Data → Cost Element → Individual Processing → Create Primary",
+      "why": "A primary cost element is a P&L GL account that CO also sees. Without it, an expense posting in FI never reaches the cost centre. Category 1 is for ordinary costs, 11/12 for revenue and sales deductions, 22 for external settlement. S/4: set the cost element category in FS00 instead.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Cost element (= GL account number), valid from, category (1, 11, 12, 22), default cost centre",
+      "check_table": "CSKA, CSKB (S/4: SKA1/SKB1 with cost element category)",
+      "example": "400000 raw material consumption (cat 1), 420000 direct wages (cat 1), 431000 power and fuel (cat 1), 800000 sales revenue (cat 11)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cost element accounting",
+      "advanced": false
+    },
+    {
+      "id": "co.secondary-ce",
+      "title": "Create secondary cost elements",
+      "tcode": "KA06",
+      "spro": "Accounting → Controlling → Cost Element Accounting → Master Data → Cost Element → Individual Processing → Create Secondary",
+      "why": "Secondary cost elements exist only in CO and carry internal allocations. They are not GL accounts in ECC. The category decides what they can be used for: 21 internal settlement, 41 overhead rates, 42 assessment, 43 internal activity allocation.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Cost element (outside the GL account range), category 21, 41, 42 or 43",
+      "check_table": "CSKA, CSKB",
+      "example": "943000 machine hour allocation (43), 943100 labour hour allocation (43), 942000 assessment of utilities (42), 941000 factory overhead on material (41), 921000 order settlement (21)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cost element accounting",
+      "advanced": false
+    },
+    {
+      "id": "co.ce-groups",
+      "title": "Cost element groups",
+      "tcode": "KAH1",
+      "spro": "Accounting → Controlling → Cost Element Accounting → Master Data → Cost Element Group → Create",
+      "why": "Groups bundle cost elements for planning layouts, assessment cycles, overhead costing sheets and reports. Most allocation rules are written against groups, not single cost elements.",
+      "needs": [
+        "co.primary-ce",
+        "co.secondary-ce"
+      ],
+      "key_fields": "Group name, nodes, cost element intervals",
+      "check_table": "SETHEADER, SETNODE, SETLEAF",
+      "example": "FMA-MATL (all material cost), FMA-CONV (labour + power + overhead), FMA-ALL (everything)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cost element accounting",
+      "advanced": false
+    }
+  ]
+}

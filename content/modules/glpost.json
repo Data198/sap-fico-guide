@@ -1,0 +1,462 @@
+{
+  "id": "glpost",
+  "title": "GL master data & postings",
+  "area": "FI",
+  "summary": "GL accounts, cost elements, profit and cost centres, then everyday postings, reports, parking, holding, reference documents and reversals.",
+  "notes": "Order: accounting concepts, master data, transaction data, transport requests, tables, park, hold, reference document, reversals.",
+  "steps": [
+    {
+      "id": "glpost.concepts",
+      "title": "Accounting concepts refresher",
+      "tcode": "",
+      "spro": "",
+      "why": "Start from the SAP vocabulary for accounting you already know: balance sheet accounts carry forward, P&L accounts close to retained earnings.",
+      "needs": [],
+      "key_fields": "Real account: debit what comes in, credit what goes out. Personal: debit the receiver, credit the giver. Nominal: debit expenses and losses, credit income and gains.",
+      "check_table": "",
+      "example": "In SAP terms: P&L accounts are flagged \"P&L statement account\" in FS00; balance sheet accounts are not.",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Accounting concepts",
+      "advanced": false
+    },
+    {
+      "id": "glpost.fs00",
+      "title": "Create general ledger accounts",
+      "tcode": "FS00",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Master Data → G/L Accounts → G/L Account Creation and Processing → Edit G/L Account (Individual Processing)",
+      "why": "Each account has a chart-of-accounts segment (name, P&L or balance sheet, account group) and a company code segment (currency, tax category, open item management, line item display, sort key, field status group, reconciliation account type). FSP0 and FSS0 maintain them separately.",
+      "needs": [
+        "gl.acct-groups",
+        "gl.retained",
+        "es.assign-fsv"
+      ],
+      "key_fields": "Account number, account group, P&L/balance sheet, description; currency, only balances in local currency, tax category, recon account for (D/K/A), open item mgmt, line item display, sort key, field status group",
+      "check_table": "SKA1, SKAT, SKB1",
+      "example": "FMH1: 220010 HDFC current account (open items for bank clearing, FSG G005), 210000 customers (recon D), 120000 vendors (recon K), 410000 salaries, 800010 vehicle sales",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "glpost.cost-elements",
+      "title": "Create cost elements",
+      "tcode": "FS00 / KA01",
+      "spro": "Accounting → Controlling → Cost Element Accounting → Master Data → Cost Element → Individual Processing → Create Primary",
+      "why": "A primary cost element mirrors a P&L GL account in CO, so that postings to that account also reach a cost object (cost centre, internal order). In ECC you create the GL account in FS00 first, then the cost element in KA01 with the same number. In S/4HANA there is no KA01: the GL account itself gets account type \"Primary costs\" in FS00.",
+      "needs": [
+        "glpost.fs00",
+        "cobase.components"
+      ],
+      "key_fields": "Cost element (same number as the GL account), valid from, cost element category (1 = primary costs / revenue reductions, 11 = revenues)",
+      "check_table": "CSKA, CSKB (texts CSKU)",
+      "example": "FMH1: 410000 Salaries → cost element category 1; 800010 Vehicle sales → category 11.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "glpost.profit-centres",
+      "title": "Create profit centres",
+      "tcode": "KE51",
+      "spro": "Accounting → Controlling → Profit Center Accounting → Master Data → Profit Center → Individual Processing → Create",
+      "why": "A profit centre is an internal unit you want a P&L (and in New GL, a balance sheet) for. Created here in its basic form; the PCA module later adds groups, hierarchy and reports.",
+      "needs": [
+        "cobase.pca-settings",
+        "es.segment"
+      ],
+      "key_fields": "Profit centre, valid from/to, name, person responsible, hierarchy area (node of the standard hierarchy), segment, company code assignment",
+      "check_table": "CEPC (texts CEPCT)",
+      "example": "FMH1: PC_SALES Vehicle sales, PC_SERVICE Workshop, PC_PARTS Parts counter; segment SALES / SERVICE.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "glpost.cost-centres",
+      "title": "Create cost centres",
+      "tcode": "KS01",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Master Data → Cost Center → Individual Processing → Create",
+      "why": "A cost centre collects costs where they arise (a department or function). Every cost centre belongs to one company code and one profit centre, so costs also reach PCA.",
+      "needs": [
+        "cobase.components",
+        "glpost.profit-centres"
+      ],
+      "key_fields": "Cost centre, valid from/to, name, person responsible, cost centre category, hierarchy area, company code, business area, profit centre, currency",
+      "check_table": "CSKS (texts CSKT)",
+      "example": "FMH1: CC_WSHOP Workshop (category F), CC_ADMIN Administration (category W), each under the matching profit centre.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "glpost.post",
+      "title": "Post general ledger document",
+      "tcode": "F-02 / FB50",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → (Application menu) Accounting → Financial Accounting → General Ledger → Posting",
+      "why": "FB50 is the single-screen Enjoy transaction; F-02 and FB01 are the older posting-key screens that interviews still ask about. Try both for the same entry and compare.",
+      "needs": [
+        "glpost.fs00",
+        "gl.number-ranges",
+        "gl.tolerance-user",
+        "es.open-close"
+      ],
+      "key_fields": "Document date, posting date, document type, company code, accounts, amounts, cost objects",
+      "check_table": "BKPF, BSEG, FAGLFLEXA (S/4: ACDOCA)",
+      "example": "FMH1: salary provision Dr 410000 Salaries ₹12,00,000 / Cr 130500 Salaries payable, cost centre FH01-SRV",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data (end users)",
+      "advanced": false
+    },
+    {
+      "id": "glpost.display",
+      "title": "Display FI documents",
+      "tcode": "FB03",
+      "spro": "Accounting → Financial Accounting → General Ledger → Document → Display",
+      "why": "Shows any FI document by number, company code and fiscal year: header (BKPF) and line items (BSEG). From here you can jump to the CO and other accounting documents of the same posting (Environment → Accounting documents).",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "Document number, company code, fiscal year; document list if you don't know the number",
+      "check_table": "BKPF (header), BSEG (line items), in New GL also FAGLFLEXA",
+      "example": "Display the FB50 salary entry you posted in FMH1 and open its CO document.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data (end users)",
+      "advanced": false
+    },
+    {
+      "id": "glpost.change",
+      "title": "Change FI documents",
+      "tcode": "FB02",
+      "spro": "Accounting → Financial Accounting → General Ledger → Document → Change",
+      "why": "Only some fields can be changed after posting (text, assignment, payment block, due date fields), because amounts and accounts are fixed once posted. Which fields are changeable is set in \"Document change rules\" (OB32).",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "Document number, company code, fiscal year; changeable fields only",
+      "check_table": "BKPF, BSEG; change rules in TBAER (OB32); change log in CDHDR / CDPOS",
+      "example": "Change the line item text of the salary entry; then look at the change history (Environment → Document changes).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data (end users)",
+      "advanced": false
+    },
+    {
+      "id": "glpost.line-items",
+      "title": "Display GL line item report",
+      "tcode": "FBL3N / FAGLL03",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → (Application menu) Accounting → Financial Accounting → General Ledger → Account → Display Balances (New)",
+      "why": "Lists the individual postings on one or more GL accounts, with selection by open / cleared / all items and layouts you can save. FBL3N is the classic report; FAGLL03 is the New GL version that also shows ledger, profit centre and segment.",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "GL account, company code, open/cleared/all items, key date, layout",
+      "check_table": "BSIS / BSAS (open/cleared items), FAGLFLEXA (New GL)",
+      "example": "FMH1: FAGLL03 for 220010 HDFC current account, all items, layout with profit centre.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data (end users)",
+      "advanced": false
+    },
+    {
+      "id": "glpost.period",
+      "title": "Display GL period-wise report",
+      "tcode": "FS10N / FAGLB03",
+      "spro": "Accounting → Financial Accounting → General Ledger → Account → Display Balances",
+      "why": "Shows the balance of one GL account per posting period (debit, credit, cumulative), with drill-down to line items. FAGLB03 is the New GL version with a ledger field.",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "GL account, company code, fiscal year, ledger (FAGLB03)",
+      "check_table": "GLT0 (classic totals), FAGLFLEXT (New GL totals)",
+      "example": "FMH1: FAGLB03 for 410000 Salaries, fiscal year 2026, ledger 0L.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data (end users)",
+      "advanced": false
+    },
+    {
+      "id": "glpost.trial-balance",
+      "title": "Display GL balances (trial balance)",
+      "tcode": "F.08",
+      "spro": "Accounting → Financial Accounting → General Ledger → Information System → General Ledger Reports → Account Balances → General → G/L Account Balance List",
+      "why": "The GL account balance list: opening balance, period debits and credits and closing balance for each account, i.e. the trial balance. S_ALR_87012277 is the same report from the information system.",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "Chart of accounts, company code, fiscal year, reporting periods",
+      "check_table": "Reads GLT0 / FAGLFLEXT",
+      "example": "FMH1: F.08 for periods 1–9 of 2026; total debits must equal total credits.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data (end users)",
+      "advanced": false
+    },
+    {
+      "id": "glpost.outgoing-payment",
+      "title": "Post GL outgoing payment",
+      "tcode": "F-07",
+      "spro": "Accounting → Financial Accounting → General Ledger → Posting → Outgoing Payment",
+      "why": "Posts a payment from the bank account and clears open items on a GL account (one managed with open items). A good first look at clearing, before AP.",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "Bank account, amount, value date; account to clear and its open items",
+      "check_table": "BKPF / BSEG; cleared items move from BSIS to BSAS",
+      "example": "FMH1: pay ₹50,000 salary payable (open-item account) from 220010 HDFC and clear the payable.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data (end users)",
+      "advanced": false
+    },
+    {
+      "id": "glpost.transport",
+      "title": "Transport requests",
+      "tcode": "SE09 / SE10",
+      "spro": "Tools → ABAP Workbench → Overview → Transport Organizer",
+      "why": "Every configuration change is recorded in a transport request (customising request), which is released and moved from the development system to quality and then production. Consultants never configure directly in production: they transport.",
+      "needs": [],
+      "key_fields": "Request number (e.g. DEVK900123), owner, tasks, objects (table entries), status (modifiable / released)",
+      "check_table": "E070 (request header), E071 (objects), E071K (table keys)",
+      "example": "When OX02 prompts for a request on save, create one with a meaningful text (\"FMH1 enterprise structure\") and look at it in SE09.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transport request",
+      "advanced": false
+    },
+    {
+      "id": "glpost.tables",
+      "title": "Tables (SE16N)",
+      "tcode": "SE16N / SE16 / SE11",
+      "spro": "Tools → ABAP Workbench → Overview → Data Browser",
+      "why": "All SAP data lives in database tables: configuration (e.g. T001), master data (e.g. SKA1, LFA1) and transaction data (e.g. BKPF, BSEG). SE16N shows the rows; SE11 shows the table structure. F1 → Technical information on any field tells you the table and field name.",
+      "needs": [],
+      "key_fields": "Table name, selection fields, maximum hits, layout",
+      "check_table": "DD02L (table catalogue), DD03L (fields)",
+      "example": "SE16N on BKPF with company code FMH1 to see every document you have posted; then BSEG for the line items.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Tables",
+      "advanced": false
+    },
+    {
+      "id": "glpost.park",
+      "title": "Create park document",
+      "tcode": "F-02 / FV50",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → (Application menu) Accounting → Financial Accounting → General Ledger → Posting → Edit or Park G/L Document",
+      "why": "Parking saves a document without posting it, so a second person can check and post (maker-checker). Hold keeps a personal draft only.",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "Parked document number, posting from parked (FBV0)",
+      "check_table": "VBKPF, VBSEGS",
+      "example": "Cash day close entry parked by the cashier, posted by the accountant",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Park document",
+      "advanced": false
+    },
+    {
+      "id": "glpost.park-edit",
+      "title": "Display, edit, delete or post parked document",
+      "tcode": "FBV0",
+      "spro": "Accounting → Financial Accounting → General Ledger → Document → Parked Documents → Post / Delete",
+      "why": "A parked document has a number but does not update balances. FBV0 lets the approver review it, change it, post it (now it updates balances) or delete it. FBV2 changes and FBV3 displays.",
+      "needs": [
+        "glpost.park"
+      ],
+      "key_fields": "Company code, document number, fiscal year",
+      "check_table": "VBKPF (parked header), VBSEGS (GL lines), BKPF with status V",
+      "example": "Post the parked FMH1 rent accrual from FBV0 and note that the document number stays the same.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Park document",
+      "advanced": false
+    },
+    {
+      "id": "glpost.hold",
+      "title": "Create hold document",
+      "tcode": "F-02 / FB50 (Hold)",
+      "spro": "Any entry transaction → Document → Hold (F5)",
+      "why": "Holding saves an incomplete entry under a temporary name you choose, without a document number and without any check. Use it when you are interrupted mid-entry. Unlike parking, nobody else can review it.",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "Temporary document name",
+      "check_table": "RFDT (held data cluster)",
+      "example": "Start a two-line FB50 in FMH1, hold it as \"RENT-DEC\", then come back to it.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Hold document",
+      "advanced": false
+    },
+    {
+      "id": "glpost.hold-edit",
+      "title": "Display, edit, park, post or delete held document",
+      "tcode": "FB11",
+      "spro": "Accounting → Financial Accounting → General Ledger → Document → Post Held Document",
+      "why": "Brings the held entry back. From there you can complete and post it, park it, hold it again or delete it. In the entry screens the same is under Tools → Get held document.",
+      "needs": [
+        "glpost.hold"
+      ],
+      "key_fields": "Temporary document name",
+      "check_table": "RFDT",
+      "example": "Retrieve \"RENT-DEC\" with FB11 and post it.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Hold document",
+      "advanced": false
+    },
+    {
+      "id": "glpost.reference",
+      "title": "Post with reference document",
+      "tcode": "FBR2",
+      "spro": "Accounting → Financial Accounting → General Ledger → Posting → Post with Reference",
+      "why": "Copies an existing document (accounts, amounts, texts) into a new entry, which you change and post. Saves time for similar entries and avoids errors; you can flip debit and credit.",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "Reference document number, company code, fiscal year; options: reverse posting keys, recalculate days, display line items",
+      "check_table": "BKPF / BSEG of the new document; reference stored in BKPF-XBLNR only if you enter it",
+      "example": "Post December rent in FMH1 by referencing November's rent document.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Reference document",
+      "advanced": false
+    },
+    {
+      "id": "glpost.reverse",
+      "title": "Individual reversal",
+      "tcode": "FB08",
+      "spro": "Accounting → Financial Accounting → General Ledger → Document → Reverse → Individual Reversal",
+      "why": "Once posted, a document cannot be deleted. A reversal posts a new document with debits and credits swapped, and links the two. Reversal reason (e.g. 01 = reversal in current period, 02 = in closed period) and posting date are required.",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "Document number, company code, fiscal year, reversal reason, posting date / period",
+      "check_table": "BKPF-STBLG (reversal document), BKPF-STGRD (reason)",
+      "example": "Reverse a wrong FMH1 posting with a reversal reason, then display both documents.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Reversals",
+      "advanced": false
+    },
+    {
+      "id": "glpost.mass-reverse",
+      "title": "Mass reversal",
+      "tcode": "F.80",
+      "spro": "Accounting → Financial Accounting → General Ledger → Document → Reverse → Mass Reversal",
+      "why": "Reverses many documents at once by selection (document numbers, dates, document type). Run it as a test first.",
+      "needs": [
+        "glpost.reverse"
+      ],
+      "key_fields": "Company code, document numbers, fiscal year, reversal reason, test run",
+      "check_table": "BKPF-STBLG",
+      "example": "Reverse three test postings in FMH1 in one run.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Reversals",
+      "advanced": false
+    },
+    {
+      "id": "glpost.reverse-clearing",
+      "title": "Reset and reverse clearing document",
+      "tcode": "FBRA",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document → Reset Cleared Items",
+      "why": "A payment that cleared invoices cannot be reversed with FB08 directly: FBRA first resets the clearing (the invoices become open again) and can then reverse the payment document.",
+      "needs": [
+        "glpost.reverse"
+      ],
+      "key_fields": "Clearing document, company code, fiscal year; reset only or reset and reverse, reversal reason",
+      "check_table": "BSAK→BSIK / BSAD→BSID (items move back to open)",
+      "example": "A payment cleared the wrong invoice: FBRA reopens the invoice and reverses the payment.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Reversals",
+      "advanced": false
+    },
+    {
+      "id": "glpost.copy",
+      "title": "Copy GL accounts to another company code",
+      "tcode": "FS15 / OBY2",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Master Data → G/L Accounts → G/L Account Creation and Processing → Alternative Methods → Copy G/L Accounts",
+      "why": "Saves hours when building the other four companies: copy the company code segments from FMH1 (or copy a whole chart). Check afterwards what did not come across.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Source and target company code, accounts, test run",
+      "check_table": "SKB1",
+      "example": "FMH1 → FMM1, FMS1, FMA1 (FMD1 needs changes: AED, no Indian taxes)",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "glpost.recurring",
+      "title": "Recurring entries",
+      "tcode": "FBD1 / F.14",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → (Application menu) Accounting → Financial Accounting → General Ledger → Posting → Reference Documents → Recurring Document",
+      "why": "A recurring document is a template with a schedule; F.14 creates the real postings each period (a batch input session run in SM35).",
+      "needs": [
+        "glpost.post"
+      ],
+      "key_fields": "First run, last run, interval in months, run date, document type",
+      "check_table": "BKPF (BSTAT = D)",
+      "example": "FMS1: monthly lease billing template; FMH1: monthly rent ₹4,50,000",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "glpost.open-items",
+      "title": "Open item clearing",
+      "tcode": "F-03 / F.13 / OB74",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Business Transactions → Open Item Clearing → Prepare Automatic Clearing",
+      "why": "Accounts with open item management (bank clearing, GR/IR, salary payable) are cleared when the matching entry arrives: manually with F-03, automatically with F.13 using the criteria in OB74 (assignment, reference).",
+      "needs": [
+        "glpost.fs00",
+        "glpost.post"
+      ],
+      "key_fields": "Account, clearing date, criteria (ZUONR, XBLNR), tolerance",
+      "check_table": "BSIS/BSAS (S/4: ACDOCA, compatibility views)",
+      "example": "Clear 130500 Salaries payable when salaries are paid",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    }
+  ]
+}

@@ -1,0 +1,319 @@
+{
+  "id": "io",
+  "title": "Internal orders",
+  "area": "CO",
+  "summary": "Overhead, investment and statistical orders: order types, budget and availability control, settlement rules and periodic settlement.",
+  "notes": "Order: order types and number ranges; budget profile and availability control; settlement set-up; then create, budget, post, report, settle and close. Case company: FMA1 = Fictional Motors Auto Components Pvt Ltd, a manufacturer in the group (brake pads and clutch plates). Plants FA01 Hosur and FA02 Pune, controlling area FMA1. Every T-code and SPRO path is unverified until you have opened it in your own ECC system. In a factory: maintenance overhauls, trade fairs, R&D trials and capital projects (settled to assets under construction) are tracked on internal orders. Production orders (cost object controlling) are a separate module. S/4: same.",
+  "steps": [
+    {
+      "id": "io.order-type",
+      "title": "Order types",
+      "tcode": "KOT2 (KOT2_OPA)",
+      "spro": "Controlling → Internal Orders → Order Master Data → Define Order Types",
+      "why": "The order type bundles everything: number range, settlement profile, budget profile, field selection, status profile, whether it is a real or statistical order.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Order type, category (01 internal order), settlement profile, budget profile, planning profile, field selection, statistical/release immediately",
+      "check_table": "T003O",
+      "example": "FM10 maintenance overhaul; FM20 trade fair & marketing; FM40 capital investment (with investment profile from aa)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Order types",
+      "advanced": false
+    },
+    {
+      "id": "io.number-range",
+      "title": "Order number ranges",
+      "tcode": "KONK",
+      "spro": "Controlling → Internal Orders → Order Master Data → Define Number Ranges",
+      "why": "Orders get numbers by order type group. Internal or external numbering is a design choice: external makes them readable ('MNT-2027-001').",
+      "needs": [
+        "io.order-type"
+      ],
+      "key_fields": "Group, interval, internal/external",
+      "check_table": "NRIV",
+      "example": "Interval 600000–699999 for FMA maintenance orders",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Order types",
+      "advanced": false
+    },
+    {
+      "id": "io.budget-profile",
+      "title": "Budget profile",
+      "tcode": "OKOB",
+      "spro": "Controlling → Internal Orders → Budgeting and Availability Control → Maintain Budget Profiles",
+      "why": "Controls budgeting: annual or overall, which years, exchange rates, and whether availability control is active (warning or error when the budget is exceeded).",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Budget profile, time frame, total/annual values, availability control activation type, currency",
+      "check_table": "TBP1C",
+      "example": "FMB1: overall + annual, availability control active on budget allocation",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Budgeting & availability control",
+      "advanced": false
+    },
+    {
+      "id": "io.budget-in-type",
+      "title": "Maintain budget profile in order types",
+      "tcode": "KOAB (check) / KOT2",
+      "spro": "Controlling → Internal Orders → Budgeting and Availability Control → Maintain Budget Profile in Order Types",
+      "why": "Links the budget profile to the order type so every order of that type can be budgeted and checked.",
+      "needs": [
+        "io.order-type",
+        "io.budget-profile"
+      ],
+      "key_fields": "Order type, budget profile",
+      "check_table": "T003O-PROFIL? (check)",
+      "example": "FMA1: ZMNT (maintenance orders) → profile ZFM001.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Budgeting & availability control",
+      "advanced": false
+    },
+    {
+      "id": "io.avc-tolerance",
+      "title": "Availability control tolerances",
+      "tcode": "OKOC",
+      "spro": "Controlling → Internal Orders → Budgeting and Availability Control → Define Tolerance Limits for Availability Control",
+      "why": "Decides at what usage of the budget the system warns (for example 90%) and when it blocks (for example 105%). Needs commitment management on in OKKP to count purchase orders.",
+      "needs": [
+        "io.budget-profile"
+      ],
+      "key_fields": "Controlling area, profile, transaction group, action (warning, warning + mail, error), usage %",
+      "check_table": "TBAA",
+      "example": "FMB1: warning at 90%, error at 100%",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Budgeting & availability control",
+      "advanced": false
+    },
+    {
+      "id": "io.settle-ce",
+      "title": "Maintain settlement cost elements",
+      "tcode": "KA06",
+      "spro": "Accounting → Controlling → Cost Element Accounting → Master Data → Cost Element → Create Secondary",
+      "why": "Settlement to CO receivers (cost centres, other orders) uses a secondary cost element of category 21 (internal settlement).",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Cost element, category 21",
+      "check_table": "CSKA / CSKB",
+      "example": "FMCA: 950000 Settlement – internal orders.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Settlement",
+      "advanced": false
+    },
+    {
+      "id": "io.alloc-structure",
+      "title": "Allocation structure",
+      "tcode": "OKO6",
+      "spro": "Controlling → Internal Orders → Actual Postings → Settlement → Maintain Allocation Structures",
+      "why": "Maps the cost elements debited to the order to the settlement cost element (category 21) used when it is settled to a cost centre, or settles by cost element for assets.",
+      "needs": [
+        "io.settle-ce"
+      ],
+      "key_fields": "Allocation structure, assignment: source cost element group → settlement cost element per receiver type",
+      "check_table": "TKB9A, TKB9C",
+      "example": "FA: FMA-ALL → 921000 when settled to a cost centre",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Settlement",
+      "advanced": false
+    },
+    {
+      "id": "io.settlement-profile",
+      "title": "Settlement profile",
+      "tcode": "OKO7",
+      "spro": "Controlling → Internal Orders → Actual Postings → Settlement → Maintain Settlement Profiles",
+      "why": "Says where an order may settle to (cost centre, asset, GL, material, CO-PA), whether full settlement is required, and which allocation structure and PA transfer structure to use. Production orders also use a settlement profile (to material).",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Settlement profile, actual costs to be settled 100%/optional, valid receivers, allocation structure, source structure, PA transfer structure, document type",
+      "check_table": "TKB1A",
+      "example": "FM20 for overhead orders (receiver: cost centre); FM40 for investment orders (receiver: asset, AuC)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Settlement",
+      "advanced": false
+    },
+    {
+      "id": "io.settle-profile-in-type",
+      "title": "Enter settlement profile in order types",
+      "tcode": "KOAL (check) / KOT2",
+      "spro": "Controlling → Internal Orders → Actual Postings → Settlement → Maintain Settlement Profiles (then assign in Define Order Types)",
+      "why": "Each order type carries a default settlement profile, which controls allowed receivers and the allocation structure.",
+      "needs": [
+        "io.order-type",
+        "io.settlement-profile"
+      ],
+      "key_fields": "Order type, settlement profile",
+      "check_table": "T003O",
+      "example": "ZMNT → settlement profile ZFMSP1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Settlement",
+      "advanced": false
+    },
+    {
+      "id": "io.settle-numbers",
+      "title": "Maintain number ranges for settlement documents",
+      "tcode": "KO8N (check) / SNUM",
+      "spro": "Controlling → Internal Orders → Actual Postings → Settlement → Maintain Number Ranges for Settlement Documents",
+      "why": "Settlement documents need their own number range per controlling area.",
+      "needs": [
+        "cobase.area"
+      ],
+      "key_fields": "Controlling area, number range interval",
+      "check_table": "NRIV (object K_ABRECHN? check)",
+      "example": "FMA1: 1–999999.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Settlement",
+      "advanced": false
+    },
+    {
+      "id": "io.create",
+      "title": "Create internal order",
+      "tcode": "KO01",
+      "spro": "Accounting → Controlling → Internal Orders → Master Data → Special Functions → Order → Create",
+      "why": "Creates the order with its company code, responsible cost centre, profit centre and status. It must be released before actual postings.",
+      "needs": [
+        "io.order-type",
+        "cca.create"
+      ],
+      "key_fields": "Order type, description, company code, business area, profit centre, responsible cost centre, statistical flag",
+      "check_table": "AUFK",
+      "example": "FM10: 'Overhaul of 400 t press line 2', responsible cost centre FA01-MAINT",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Internal order transactions",
+      "advanced": false
+    },
+    {
+      "id": "io.budget",
+      "title": "Enter budget",
+      "tcode": "KO22",
+      "spro": "Accounting → Controlling → Internal Orders → Budgeting → Original Budget → Change",
+      "why": "Original budget per order (overall or per year). Supplements (KO24) and returns (KO26) are tracked separately so the audit trail is clear.",
+      "needs": [
+        "io.create"
+      ],
+      "key_fields": "Order, overall budget, annual budget",
+      "check_table": "BPGE, BPJA",
+      "example": "Press overhaul: ₹25 lakh",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Internal order transactions",
+      "advanced": false
+    },
+    {
+      "id": "io.post",
+      "title": "Post expenses to internal order",
+      "tcode": "F-02 / FB50",
+      "spro": "Accounting → Financial Accounting → General Ledger → Posting",
+      "why": "Costs reach the order through FI postings, goods issues (movement type 261 with the order) and purchase orders with account assignment F. Availability control checks the budget each time.",
+      "needs": [
+        "io.create"
+      ],
+      "key_fields": "Cost element, amount, order",
+      "check_table": "COEP (S/4: ACDOCA), COOI for commitments",
+      "example": "Spare parts ₹6 lakh issued to the order; contractor invoice ₹12 lakh",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Internal order transactions",
+      "advanced": false
+    },
+    {
+      "id": "io.reports",
+      "title": "Display internal order report",
+      "tcode": "KOB1 / S_ALR_87012993",
+      "spro": "Information System → Accounting → Controlling → Internal Orders",
+      "why": "S_ALR_87012993 actual/plan/variance by order; S_ALR_87013019 budget/actual/commitment; KOB1 line items.",
+      "needs": [
+        "io.post"
+      ],
+      "key_fields": "Order group, fiscal year, periods",
+      "check_table": "COSS, COSP, BPJA",
+      "example": "Check budget vs actual vs commitment for the press overhaul",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Internal order transactions",
+      "advanced": false
+    },
+    {
+      "id": "io.settle-rule",
+      "title": "Enter settlement rule",
+      "tcode": "KO02",
+      "spro": "Accounting → Controlling → Internal Orders → Master Data → Special Functions → Order → Change → Settlement Rule",
+      "why": "Who receives the order's cost, in what share: 100% to a cost centre, to an asset under construction, or split. Without a rule, settlement fails.",
+      "needs": [
+        "io.create"
+      ],
+      "key_fields": "Receiver category (CTR, FXA, G/L, PSG), receiver, percentage or equivalence numbers, settlement type (PER, FUL)",
+      "check_table": "COBRA, COBRB",
+      "example": "Press overhaul → 100% FA01-PRESS, PER",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Internal order transactions",
+      "advanced": false
+    },
+    {
+      "id": "io.settle",
+      "title": "Internal order settlement",
+      "tcode": "KO88",
+      "spro": "Accounting → Controlling → Internal Orders → Period-End Closing → Single Functions → Settlement",
+      "why": "Moves the order's balance to its receivers at month end. KO88 one order, KO8G collective with a selection variant. After settlement the order balance is zero.",
+      "needs": [
+        "io.settle-rule",
+        "io.alloc-structure"
+      ],
+      "key_fields": "Order or variant, period, fiscal year, processing type (automatic, periodic, full), test run",
+      "check_table": "COEP, AUAK",
+      "example": "April 2027: overhaul order settles ₹18 lakh to FA01-PRESS",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Internal order transactions",
+      "advanced": false
+    },
+    {
+      "id": "io.close",
+      "title": "Close internal order",
+      "tcode": "KO02",
+      "spro": "Accounting → Controlling → Internal Orders → Master Data → Order → Change (Edit → Functions → Complete technically / Close)",
+      "why": "After final settlement, set status TECO (technically complete: no new commitments) and then CLSD (closed: no more postings). The order's balance must be zero.",
+      "needs": [
+        "io.settle"
+      ],
+      "key_fields": "Order, status TECO / CLSD",
+      "check_table": "JEST (object status), AUFK",
+      "example": "FMA1: close maintenance order 600001 after settlement.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Internal order transactions",
+      "advanced": false
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "links": [
+    {
+      "from": "coclose",
+      "to": "close",
+      "title": "CO closing runs before FI closing",
+      "tcode": "",
+      "note": "Allocations, settlement and variances must be finished before the FI month-end close and reporting.",
+      "verified": false
+    },
+    {
+      "from": "pco",
+      "to": "mm.obyc-bsx",
+      "title": "Production postings find GL accounts via OBYC",
+      "tcode": "OBYC",
+      "note": "Goods issues to and receipts from production orders use BSX / GBB; variances use PRD.",
+      "verified": false
+    },
+    {
+      "from": "io",
+      "to": "aa.classes",
+      "title": "Investment orders settle to assets under construction",
+      "tcode": "OITA / AIAB",
+      "note": "An AUC asset class and the order settle to the final asset.",
+      "verified": false
+    },
+    {
+      "from": "copa",
+      "to": "sd.vkoa",
+      "title": "Billing documents flow to CO-PA",
+      "tcode": "KE4I / VKOA",
+      "note": "Value fields are filled from SD conditions at billing.",
+      "verified": false
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "modules": [
+    {
+      "id": "es",
+      "title": "Enterprise structure & global settings",
+      "area": "FI"
+    },
+    {
+      "id": "gl",
+      "title": "General ledger configuration",
+      "area": "FI"
+    },
+    {
+      "id": "cobase",
+      "title": "Controlling basics",
+      "area": "CO"
+    },
+    {
+      "id": "glpost",
+      "title": "GL master data & postings",
+      "area": "FI"
+    },
+    {
+      "id": "ap",
+      "title": "Accounts payable",
+      "area": "FI"
+    },
+    {
+      "id": "bank",
+      "title": "House banking & payment program",
+      "area": "FI"
+    },
+    {
+      "id": "tax",
+      "title": "GST & TDS",
+      "area": "FI"
+    },
+    {
+      "id": "mm",
+      "title": "MM integration & P2P",
+      "area": "Integration"
+    },
+    {
+      "id": "ar",
+      "title": "Accounts receivable",
+      "area": "FI"
+    },
+    {
+      "id": "sd",
+      "title": "SD integration & O2C",
+      "area": "Integration"
+    },
+    {
+      "id": "co",
+      "title": "Cost element accounting",
+      "area": "CO"
+    },
+    {
+      "id": "cca",
+      "title": "Cost centre accounting",
+      "area": "CO"
+    },
+    {
+      "id": "pca",
+      "title": "Profit centre accounting",
+      "area": "CO"
+    },
+    {
+      "id": "io",
+      "title": "Internal orders",
+      "area": "CO"
+    },
+    {
+      "id": "s4",
+      "title": "S/4HANA: posting, Business Partner & house bank",
+      "area": "S/4"
+    },
+    {
+      "id": "aa",
+      "title": "Asset accounting",
+      "area": "FI"
+    },
+    {
+      "id": "cur",
+      "title": "Currencies, ledgers & accounting principles",
+      "area": "FI"
+    },
+    {
+      "id": "pcp",
+      "title": "Product cost planning",
+      "area": "CO"
+    },
+    {
+      "id": "pco",
+      "title": "Cost object controlling (production orders)",
+      "area": "CO"
+    },
+    {
+      "id": "ml",
+      "title": "Material ledger & actual costing",
+      "area": "CO"
+    },
+    {
+      "id": "copa",
+      "title": "Profitability analysis (CO-PA)",
+      "area": "CO"
+    },
+    {
+      "id": "coclose",
+      "title": "CO month-end closing (manufacturing)",
+      "area": "CO"
+    },
+    {
+      "id": "close",
+      "title": "Closing & reporting",
+      "area": "FI"
+    },
+    {
+      "id": "ab-basics",
+      "title": "ABAP basics & architecture",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-ddic",
+      "title": "Data Dictionary",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-lang",
+      "title": "ABAP language basics",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-itab",
+      "title": "Internal tables & work areas",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-sql",
+      "title": "Open SQL",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-modular",
+      "title": "Modularisation",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-reports",
+      "title": "Reports & selection screens",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-alv",
+      "title": "ALV reports",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-debug",
+      "title": "Debugging & performance",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-oo",
+      "title": "Object-oriented ABAP",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-forms",
+      "title": "SmartForms & Adobe forms",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-enh",
+      "title": "Enhancements: exits, BAdIs, BTEs",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-data",
+      "title": "Data transfer: BDC, BAPI, IDoc",
+      "area": "ABAP"
+    },
+    {
+      "id": "ab-s4",
+      "title": "S/4 ABAP: CDS, AMDP, OData, RAP",
+      "area": "ABAP"
+    }
+  ]
+}

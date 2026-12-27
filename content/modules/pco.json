@@ -1,0 +1,270 @@
+{
+  "id": "pco",
+  "title": "Cost object controlling (production orders)",
+  "area": "CO",
+  "summary": "Production order costing from start to finish: order type parameters, variance and WIP configuration, then the lifecycle: create, issue, confirm, receive, overhead, WIP, variances, settlement.",
+  "notes": "Case company: FMA1 = Fictional Motors Auto Components Pvt Ltd, a manufacturer in the group (brake pads and clutch plates). Plants FA01 Hosur and FA02 Pune, controlling area FMA1. Every T-code and SPRO path is unverified until you have opened it in your own ECC system. This is product cost by order. Repetitive and process manufacturing use product cost collectors (KKF6N) or process orders, with the same period-end steps. S/4: WIP and variances can also be posted per event (event-based production cost posting), and results flow into ACDOCA by work-in-process and variance category.",
+  "steps": [
+    {
+      "id": "pco.order-type",
+      "title": "Production order type",
+      "tcode": "OPJH",
+      "spro": "Production → Shop Floor Control → Master Data → Order → Define Order Types",
+      "why": "PP defines the order type; for CO it carries the settlement profile, the costing sheet's overhead key default and the cost-collecting attributes.",
+      "needs": [
+        "io.settlement-profile"
+      ],
+      "key_fields": "Order type (PP01), number range, settlement profile, functional area",
+      "check_table": "T003O",
+      "example": "FP01 standard production order for FMA1, settlement profile FM60 (to material)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.type-params",
+      "title": "Order-type-dependent parameters (costing)",
+      "tcode": "OPL8",
+      "spro": "Production → Shop Floor Control → Master Data → Order → Define Order-Type-Dependent Parameters",
+      "why": "Per plant and order type: costing variant for planned costs (PP01), for actual costs (PP03), results analysis key, variance key. Without these the order can't calculate plan cost.",
+      "needs": [
+        "pco.order-type",
+        "pcp.costing-variant"
+      ],
+      "key_fields": "Plant, order type, costing variants (plan, actual), RA key, variance key",
+      "check_table": "T399X",
+      "example": "FA01/FP01: PP01, PP03, RA key FMWIP, variance key FM0001",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.variance-config",
+      "title": "Variance configuration",
+      "tcode": "OKV1 / OKVW / OKVG / OKV6",
+      "spro": "Controlling → Product Cost Controlling → Cost Object Controlling → Product Cost by Order → Period-End Closing → Variance Calculation",
+      "why": "Variance key (OKV1, default per plant OKVW) switches variance calculation on per order; the variance variant (OKVG) decides which categories (input price, quantity, resource-usage, lot-size, output price, remaining) are split; target cost version (OKV6) decides the target basis.",
+      "needs": [
+        "pco.type-params"
+      ],
+      "key_fields": "Variance key, variance variant, target cost version 0 (plan vs actual) / 1 / 2 / 3",
+      "check_table": "TKV01, TKV02",
+      "example": "FM0001 with 'write line items'; version 0 target = current standard cost estimate",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.wip-config",
+      "title": "Work in process (results analysis) configuration",
+      "tcode": "OKG1 / OKG2 / OKG3 / OKG4 / OKG5",
+      "spro": "Controlling → Product Cost Controlling → Cost Object Controlling → Product Cost by Order → Period-End Closing → Work in Process",
+      "why": "Orders open at month end hold costs that are neither stock nor P&L. RA key (OKG1), RA version (OKG2), valuation method (OKG3, e.g. WIP at actual costs), line IDs and assignment of cost elements (OKG4/OKG5), posting rules to GL accounts (OKG8).",
+      "needs": [
+        "pco.type-params"
+      ],
+      "key_fields": "RA key, RA version 0, valuation method, line IDs, posting rules (P&L account, WIP balance sheet account)",
+      "check_table": "TKKAA, TKKAP",
+      "example": "FMWIP: WIP at actual costs; posting rule → 790000 change in WIP / 179000 WIP balance sheet",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.order",
+      "title": "Create and release a production order",
+      "tcode": "CO01 / CO02",
+      "spro": "Logistics → Production → Shop Floor Control → Order → Create → With Material",
+      "why": "Creating copies the BOM and routing and calculates planned costs (costing variant PP01). Release allows postings.",
+      "needs": [
+        "pco.type-params",
+        "pcp.routing",
+        "pcp.bom"
+      ],
+      "key_fields": "Material, plant, order type, quantity, dates",
+      "check_table": "AUFK, AFKO, AFPO",
+      "example": "Order for 10,000 BP-100 sets; plan cost ₹82.4 lakh",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.goods-issue",
+      "title": "Goods issue to the order",
+      "tcode": "MIGO (movement type 261)",
+      "spro": "Logistics → Materials Management → Inventory Management → Goods Movement",
+      "why": "Raw materials issued to the order debit the order at their stock price (inventory credit, consumption debit with the order as account assignment).",
+      "needs": [
+        "pco.order"
+      ],
+      "key_fields": "Movement type 261, order, materials, quantities",
+      "check_table": "MSEG, COEP (S/4: MATDOC, ACDOCA)",
+      "example": "1.85 tonnes RM-FRIC issued (5% more than plan → quantity variance later)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.confirm",
+      "title": "Confirm operations (activities)",
+      "tcode": "CO11N",
+      "spro": "Logistics → Production → Shop Floor Control → Confirmation → Enter → For Operation",
+      "why": "Confirmed times post activities from the production cost centres to the order at the activity price, crediting the cost centres. This is where CCA and the order meet.",
+      "needs": [
+        "pco.order",
+        "cca.price-calc"
+      ],
+      "key_fields": "Order, operation, yield, scrap, activity times",
+      "check_table": "AFRU, COEP",
+      "example": "Pressing: 205 MCH confirmed against 200 planned",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.goods-receipt",
+      "title": "Goods receipt of the finished product",
+      "tcode": "MIGO (movement type 101)",
+      "spro": "Logistics → Materials Management → Inventory Management → Goods Movement",
+      "why": "Receiving finished goods credits the order at the standard price and debits stock. Order debit (actual) − credit (standard) = what will become WIP or variance.",
+      "needs": [
+        "pco.order",
+        "pcp.mark-release"
+      ],
+      "key_fields": "Movement type 101, order, quantity",
+      "check_table": "MSEG",
+      "example": "9,800 sets received at ₹824 = ₹80.75 lakh credited",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.overhead",
+      "title": "Apply overheads to orders",
+      "tcode": "KGI2 / CO43",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Cost Object Controlling → Product Cost by Order → Period-End Closing → Single Functions → Overhead",
+      "why": "Charges overhead to the order using the costing sheet, crediting the cost centres in the credit key. Run before WIP and variances.",
+      "needs": [
+        "pco.order",
+        "pcp.costing-sheet"
+      ],
+      "key_fields": "Order or plant selection, period, test run",
+      "check_table": "COEP",
+      "example": "Production overhead 12% on conversion cost",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.wip",
+      "title": "Calculate work in process",
+      "tcode": "KKAX / KKAO",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Cost Object Controlling → Product Cost by Order → Period-End Closing → Single Functions → Work in Process",
+      "why": "For orders not yet delivered or technically complete at month end, capitalises the balance as WIP. When the order is finished, WIP is cancelled automatically.",
+      "needs": [
+        "pco.wip-config",
+        "pco.overhead"
+      ],
+      "key_fields": "Plant, period, RA version, order selection",
+      "check_table": "COSB",
+      "example": "An order 60% complete at 30 April: WIP ₹31 lakh",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.variance",
+      "title": "Calculate variances",
+      "tcode": "KKS2 / KKS1",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Cost Object Controlling → Product Cost by Order → Period-End Closing → Single Functions → Variances",
+      "why": "For orders with status DLV or TECO: target cost (standard × quantity delivered) vs actual, split into categories. Explains why the actual cost differs from the standard.",
+      "needs": [
+        "pco.variance-config",
+        "pco.overhead"
+      ],
+      "key_fields": "Plant, period, target cost version, order selection",
+      "check_table": "COSB",
+      "example": "Order variance ₹3.1 lakh: input price ₹0.9 lakh (steel price up), quantity ₹1.6 lakh (excess compound), resource-usage ₹0.6 lakh",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.settle",
+      "title": "Settle production orders",
+      "tcode": "KO88 / CO88",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Cost Object Controlling → Product Cost by Order → Period-End Closing → Single Functions → Settlement",
+      "why": "Posts WIP to the balance sheet and variances to the P&L (price difference account), and optionally to CO-PA by variance category through the PA transfer structure.",
+      "needs": [
+        "pco.wip",
+        "pco.variance"
+      ],
+      "key_fields": "Plant, period, processing type, test run",
+      "check_table": "COEP, AUAK",
+      "example": "Variance ₹3.1 lakh → price difference account and CO-PA value fields",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.reports",
+      "title": "Order and variance reports",
+      "tcode": "KKBC_ORD / S_ALR_87013127",
+      "spro": "Information System → Accounting → Controlling → Product Cost Controlling → Cost Object Controlling → Product Cost by Order",
+      "why": "KKBC_ORD analyses one order (plan/target/actual by cost element); the summarisation hierarchy (KKRC) and order selection reports show variances across orders.",
+      "needs": [
+        "pco.order"
+      ],
+      "key_fields": "Order, period, layout",
+      "check_table": "COSS, COSP, COSB",
+      "example": "Variance analysis for all April BP-100 orders",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pco.pcc",
+      "title": "Product cost collector (repetitive manufacturing)",
+      "tcode": "KKF6N",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Cost Object Controlling → Product Cost by Period → Master Data → Product Cost Collector → Edit",
+      "why": "For mass production without individual orders: costs are collected per material and production version each period. The period-end steps are the same (overhead, WIP, variance, settlement).",
+      "needs": [
+        "pcp.costing-variant"
+      ],
+      "key_fields": "Material, plant, production version, controlling level, costing variant",
+      "check_table": "AUFK (order category 05)",
+      "example": "Clutch plate line in FA02 runs repetitive",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    }
+  ]
+}

@@ -1,0 +1,446 @@
+{
+  "id": "sd",
+  "title": "SD integration & O2C",
+  "area": "Integration",
+  "summary": "The SD organisation (sales organisation, distribution channel, division, shipping point), pricing, revenue account determination (VKOA) and the order-to-cash cycle with its accounting entries.",
+  "notes": "Order-to-cash: overview, SD configuration, FICO configuration (GL accounts, COGS, VKOA, document types), master data, then the cycle.",
+  "steps": [
+    {
+      "id": "sd.o2c",
+      "title": "O2C cycle overview",
+      "tcode": "VA01 → VL01N → VF01 → F-28",
+      "spro": "",
+      "why": "Sales order (no accounting entry) → delivery with goods issue (Dr cost of goods sold, Cr stock) → billing (Dr customer, Cr revenue, Cr output tax) → incoming payment (Dr bank, Cr customer).",
+      "needs": [],
+      "key_fields": "Order, delivery, PGI, billing, payment",
+      "check_table": "VBAK / VBAP (order), LIKP / LIPS (delivery), VBRK / VBRP (billing)",
+      "example": "FMH1: sell a spare parts kit to a fleet customer.",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "O2C cycle overview",
+      "advanced": false
+    },
+    {
+      "id": "sd.sales-org",
+      "title": "Define sales organisation",
+      "tcode": "OVX5",
+      "spro": "Enterprise Structure → Definition → Sales and Distribution → Define, Copy, Delete, Check Sales Organization",
+      "why": "The unit responsible for selling and for sales conditions; each belongs to one company code.",
+      "needs": [],
+      "key_fields": "Sales organisation (4 chars), name, address, currency",
+      "check_table": "TVKO",
+      "example": "FMH1: FH10 Fictional Motors Hyderabad sales.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.dist-channel",
+      "title": "Define distribution channel",
+      "tcode": "OVXI",
+      "spro": "Enterprise Structure → Definition → Sales and Distribution → Define, Copy, Delete, Check Distribution Channel",
+      "why": "How goods reach the customer (retail, corporate / fleet, online).",
+      "needs": [],
+      "key_fields": "Distribution channel (2 chars), name",
+      "check_table": "TVTW",
+      "example": "10 Retail, 20 Corporate / fleet.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.shipping-point",
+      "title": "Define shipping point",
+      "tcode": "OVXD",
+      "spro": "Enterprise Structure → Definition → Logistics Execution → Define, Copy, Delete, Check Shipping Point",
+      "why": "Where deliveries are processed (a dispatch bay or counter).",
+      "needs": [],
+      "key_fields": "Shipping point (4 chars), name, factory calendar, address",
+      "check_table": "TVST",
+      "example": "FHS1 Somajiguda parts counter.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.so-cc",
+      "title": "Assign sales organisation to company code",
+      "tcode": "OVX3",
+      "spro": "Enterprise Structure → Assignment → Sales and Distribution → Assign Sales Organization to Company Code",
+      "why": "Billing documents post to this company code.",
+      "needs": [
+        "sd.sales-org",
+        "es.company-code"
+      ],
+      "key_fields": "Sales organisation, company code",
+      "check_table": "TVKO-BUKRS",
+      "example": "FH10 → FMH1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.dc-so",
+      "title": "Assign distribution channel to sales organisation",
+      "tcode": "OVXK",
+      "spro": "Enterprise Structure → Assignment → Sales and Distribution → Assign Distribution Channel to Sales Organization",
+      "why": "Which channels the sales organisation uses.",
+      "needs": [
+        "sd.sales-org",
+        "sd.dist-channel"
+      ],
+      "key_fields": "Sales organisation, distribution channel",
+      "check_table": "TVKOV",
+      "example": "FH10 + 10, FH10 + 20.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.div-so",
+      "title": "Assign division to sales organisation",
+      "tcode": "OVXA",
+      "spro": "Enterprise Structure → Assignment → Sales and Distribution → Assign Division to Sales Organization",
+      "why": "Which divisions (product lines) the sales organisation sells.",
+      "needs": [
+        "sd.sales-org",
+        "mm.division"
+      ],
+      "key_fields": "Sales organisation, division",
+      "check_table": "TVKOS",
+      "example": "FH10 + 01, 02, 03.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.sales-area",
+      "title": "Set up sales area",
+      "tcode": "OVXG",
+      "spro": "Enterprise Structure → Assignment → Sales and Distribution → Set up Sales Area",
+      "why": "Sales area = sales organisation + distribution channel + division. Customers, prices and documents are kept per sales area.",
+      "needs": [
+        "sd.dc-so",
+        "sd.div-so"
+      ],
+      "key_fields": "Sales organisation, distribution channel, division",
+      "check_table": "TVTA",
+      "example": "FH10 / 20 / 02 (fleet spare parts).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.so-dc-plant",
+      "title": "Assign sales organisation – distribution channel – plant",
+      "tcode": "OVX6",
+      "spro": "Enterprise Structure → Assignment → Sales and Distribution → Assign Sales Organization - Distribution Channel - Plant",
+      "why": "Which plants can deliver for the sales organisation and channel.",
+      "needs": [
+        "sd.dc-so",
+        "mm.plant"
+      ],
+      "key_fields": "Sales organisation, distribution channel, plant",
+      "check_table": "TVKWZ",
+      "example": "FH10 / 20 → FH01.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.sp-plant",
+      "title": "Assign shipping point to plant",
+      "tcode": "OVXC",
+      "spro": "Enterprise Structure → Assignment → Logistics Execution → Assign Shipping Point to Plant",
+      "why": "Which shipping points serve the plant.",
+      "needs": [
+        "sd.shipping-point",
+        "mm.plant"
+      ],
+      "key_fields": "Plant, shipping point",
+      "check_table": "TVSWZ",
+      "example": "FH01 → FHS1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.pricing-proc",
+      "title": "Maintain pricing procedures",
+      "tcode": "V/08",
+      "spro": "Sales and Distribution → Basic Functions → Pricing → Pricing Control → Define and Assign Pricing Procedures",
+      "why": "Sequence of condition types for a sales document: base price (PR00), discounts, freight, output GST, with account keys (ERL revenue, ERS sales deductions) for FI.",
+      "needs": [],
+      "key_fields": "Procedure, steps, condition types, from / to (subtotals), requirement, account key",
+      "check_table": "T683, T683S",
+      "example": "ZFMPRC: PR00 price, K007 discount (ERS), JOCG / JOSG output GST, total.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.pricing-det",
+      "title": "Define pricing procedure determination",
+      "tcode": "OVKK",
+      "spro": "Sales and Distribution → Basic Functions → Pricing → Pricing Control → Define and Assign Pricing Procedures → Define Pricing Procedure Determination",
+      "why": "Sales area + document pricing procedure + customer pricing procedure → pricing procedure.",
+      "needs": [
+        "sd.pricing-proc",
+        "sd.sales-area"
+      ],
+      "key_fields": "Sales org, distribution channel, division, document pricing procedure, customer pricing procedure, procedure",
+      "check_table": "T683V",
+      "example": "FH10 / 20 / 02 / A / 1 → ZFMPRC.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.partner-det",
+      "title": "Set up partner determination",
+      "tcode": "SPRO",
+      "spro": "Sales and Distribution → Basic Functions → Partner Determination → Set Up Partner Determination",
+      "why": "Partner functions on the customer and sales documents: sold-to (SP), ship-to (SH), bill-to (BP), payer (PY). The payer is the customer whose account FI debits.",
+      "needs": [],
+      "key_fields": "Partner determination procedure, partner functions, mandatory flags",
+      "check_table": "TPAER, TPAUM",
+      "example": "Fleet customer 400001 is SP, BP and PY; ship-to can be a different depot.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.shipping-det",
+      "title": "Assign shipping points",
+      "tcode": "OVL2",
+      "spro": "Logistics Execution → Shipping → Basic Shipping Functions → Shipping Point and Goods Receiving Point Determination → Assign Shipping Points",
+      "why": "Shipping condition + loading group + plant → shipping point proposed in the delivery.",
+      "needs": [
+        "sd.sp-plant"
+      ],
+      "key_fields": "Shipping condition, loading group, plant, shipping point",
+      "check_table": "TVSTZ",
+      "example": "01 / 0001 / FH01 → FHS1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "SD configuration (SD consultant)",
+      "advanced": false
+    },
+    {
+      "id": "sd.gl-accounts",
+      "title": "Create GL accounts for O2C cycle",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "Revenue, sales deductions and cost of goods sold accounts.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "P&L accounts, groups INCM / EXPN, cost elements in ECC",
+      "check_table": "SKB1",
+      "example": "FMH1: 800020 Spare parts sales, 800090 Sales discounts, 510200 Cost of goods sold – spares.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "FI-SD integration (FICO team)",
+      "advanced": false
+    },
+    {
+      "id": "sd.obyc-cogs",
+      "title": "Assign cost of goods sold account (GBB-VAX)",
+      "tcode": "OBYC – GBB (VAX)",
+      "spro": "Materials Management → Valuation and Account Assignment → Account Determination → Configure Automatic Postings",
+      "why": "GBB with account modifier VAX: the cost of goods sold posted at goods issue for a delivery (movement 601).",
+      "needs": [
+        "sd.gl-accounts",
+        "mm.valuation-class"
+      ],
+      "key_fields": "Chart of accounts, valuation grouping code, VAX, valuation class, GL account",
+      "check_table": "T030 (GBB / VAX)",
+      "example": "FMCA / 0001 / VAX / 3030 → 510200.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "FI-SD integration (FICO team)",
+      "advanced": false
+    },
+    {
+      "id": "sd.vkoa",
+      "title": "Assign sales revenue accounts (VKOA)",
+      "tcode": "VKOA",
+      "spro": "Sales and Distribution → Basic Functions → Account Assignment/Costing → Revenue Account Determination → Assign G/L Accounts",
+      "why": "Revenue account determination: application V, condition type KOFI, chart of accounts, sales organisation, account assignment groups of customer and material, account key → GL account.",
+      "needs": [
+        "sd.gl-accounts",
+        "sd.pricing-proc"
+      ],
+      "key_fields": "Application, condition type KOFI, chart of accounts, sales org, customer account assignment group, material account assignment group, account key, GL account",
+      "check_table": "C001 (and other tables Cxxx)",
+      "example": "FMCA / FH10 / 01 / 02 / ERL → 800020; ERS → 800090.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "FI-SD integration (FICO team)",
+      "advanced": false
+    },
+    {
+      "id": "sd.doc-types",
+      "title": "Document types and number ranges (SD)",
+      "tcode": "OBA7 / FBN1",
+      "spro": "Financial Accounting Global Settings → Document → Document Types / Document Number Ranges",
+      "why": "RV (billing document transfer) and WL (goods issue for delivery) need number ranges.",
+      "needs": [
+        "gl.doc-types"
+      ],
+      "key_fields": "RV, WL, DZ",
+      "check_table": "T003, NRIV",
+      "example": "FMH1: RV → 90, WL → 49.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "FI-SD integration (FICO team)",
+      "advanced": false
+    },
+    {
+      "id": "sd.customer",
+      "title": "Create / extend customer master to sales area",
+      "tcode": "XD01 / VD01",
+      "spro": "Logistics → Sales and Distribution → Master Data → Business Partner → Customer → Create → Complete",
+      "why": "Adds sales area data: customer pricing procedure, shipping condition, account assignment group (for VKOA), output tax classification, partner functions.",
+      "needs": [
+        "ar.customer",
+        "sd.sales-area"
+      ],
+      "key_fields": "Sales area, customer pricing procedure, shipping condition, account assignment group, tax classification",
+      "check_table": "KNVV, KNVP (partners), KNVI (tax)",
+      "example": "Extend 400001 to FH10 / 20 / 02; account assignment group 01.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data (SD / MM team)",
+      "advanced": false
+    },
+    {
+      "id": "sd.material",
+      "title": "Extend material master (sales views)",
+      "tcode": "MM01",
+      "spro": "Logistics → Materials Management → Material Master → Material → Create (sales views)",
+      "why": "Sales org 1 / 2 views: delivering plant, tax classification, account assignment group (for VKOA), item category group; sales / plant data for loading group.",
+      "needs": [
+        "mm.material",
+        "sd.sales-area"
+      ],
+      "key_fields": "Sales org, distribution channel, account assignment group, tax classification, loading group",
+      "check_table": "MVKE, MLAN",
+      "example": "BP-001 extended to FH10 / 20, account assignment group 02.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data (SD / MM team)",
+      "advanced": false
+    },
+    {
+      "id": "sd.order",
+      "title": "Create sales order",
+      "tcode": "VA01",
+      "spro": "Logistics → Sales and Distribution → Sales → Order → Create",
+      "why": "No accounting entry. Order type OR, sold-to party, material, quantity; pricing runs from the pricing procedure.",
+      "needs": [
+        "sd.customer",
+        "sd.material",
+        "sd.pricing-det"
+      ],
+      "key_fields": "Order type, sales area, sold-to, PO number, material, quantity",
+      "check_table": "VBAK, VBAP, KONV (pricing)",
+      "example": "OR for 400001: 4 × BP-001 at ₹2,500.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "O2C cycle",
+      "advanced": false
+    },
+    {
+      "id": "sd.delivery",
+      "title": "Create delivery and post goods issue",
+      "tcode": "VL01N",
+      "spro": "Logistics → Sales and Distribution → Shipping and Transportation → Outbound Delivery → Create → Single Document → With Reference to Sales Order",
+      "why": "Picking and post goods issue (movement 601): Dr cost of goods sold (GBB-VAX), Cr stock (BSX).",
+      "needs": [
+        "sd.order",
+        "sd.obyc-cogs",
+        "sd.shipping-det"
+      ],
+      "key_fields": "Shipping point, order, picked quantity, PGI",
+      "check_table": "LIKP, LIPS; MKPF / MSEG; BKPF / BSEG (type WL)",
+      "example": "PGI 4 × BP-001: Dr 510200 6,000, Cr 230200 6,000.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "O2C cycle",
+      "advanced": false
+    },
+    {
+      "id": "sd.billing",
+      "title": "Create billing document",
+      "tcode": "VF01",
+      "spro": "Logistics → Sales and Distribution → Billing → Billing Document → Create",
+      "why": "Billing F2 posts to FI: Dr customer, Cr revenue (VKOA – ERL), Cr output GST. If the FI document is not created, check VFX3 (released to accounting).",
+      "needs": [
+        "sd.delivery",
+        "sd.vkoa",
+        "sd.doc-types"
+      ],
+      "key_fields": "Delivery, billing type F2, billing date",
+      "check_table": "VBRK, VBRP; BKPF / BSEG (type RV)",
+      "example": "Dr 400001 11,800; Cr 800020 10,000; Cr output CGST / SGST 900 each.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "O2C cycle",
+      "advanced": false
+    },
+    {
+      "id": "sd.payment",
+      "title": "Post customer incoming payment (O2C)",
+      "tcode": "F-28",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Document Entry → Incoming Payment",
+      "why": "Receive the amount and clear the billing document's open item.",
+      "needs": [
+        "sd.billing"
+      ],
+      "key_fields": "As F-28",
+      "check_table": "BSAD",
+      "example": "Receive 11,800 from 400001.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "O2C cycle",
+      "advanced": false
+    }
+  ]
+}

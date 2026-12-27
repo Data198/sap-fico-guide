@@ -1,0 +1,419 @@
+{
+  "id": "cca",
+  "title": "Cost centre accounting",
+  "area": "CO",
+  "summary": "Production and service cost centres, activity types like machine hours and labour hours, statistical key figures, planning, plan price calculation, and the actual allocations: assessment, distribution and activity allocation.",
+  "notes": "Order: cost centres, groups, postings and report; activity types; activity rates (KP26); assessment and distribution. Planning, plan price calculation and variances are advanced, but core for manufacturing. Case company: FMA1 = Fictional Motors Auto Components Pvt Ltd, a manufacturer in the group (brake pads and clutch plates). Plants FA01 Hosur and FA02 Pune, controlling area FMA1. Every T-code and SPRO path is unverified until you have opened it in your own ECC system. In a factory, production cost centres sell activities (machine hours, labour hours, setup hours) to production orders at a planned rate. Service cost centres (maintenance, power, stores, quality) are cleared to them by assessment or distribution. S/4: same configuration; Fiori apps for planning; ACDOCA carries the postings.",
+  "steps": [
+    {
+      "id": "cca.std-hier",
+      "title": "Standard hierarchy",
+      "tcode": "OKEON",
+      "spro": "Controlling → Cost Center Accounting → Master Data → Cost Centers → Define Standard Hierarchy",
+      "why": "Every cost centre must sit somewhere in the standard hierarchy of its controlling area. It is the backbone for reports and planning. Its name was given in OKKP.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Hierarchy name, nodes, cost centres hanging below them",
+      "check_table": "SETHEADER (set class 0101)",
+      "example": "FMA1-STD → FMA1 → FA01 Hosur → Production / Production support / Administration",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Prerequisite",
+      "advanced": true
+    },
+    {
+      "id": "cca.categories",
+      "title": "Cost centre categories",
+      "tcode": "OKA2",
+      "spro": "Controlling → Cost Center Accounting → Master Data → Cost Centers → Define Cost Center Categories",
+      "why": "The category (production, service, administration, sales) proposes indicators: which cost centres may carry revenue, quantities, or which activity types they may use.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Category, indicators (lock primary costs, lock revenue, record quantity)",
+      "check_table": "TKA05",
+      "example": "F = production, H = service/auxiliary, V = administration, W = sales",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Prerequisite",
+      "advanced": true
+    },
+    {
+      "id": "cca.create",
+      "title": "Create cost centres",
+      "tcode": "KS01",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Master Data → Cost Center → Individual Processing → Create",
+      "why": "Each place where costs arise and someone is responsible: press shop, moulding, grinding, assembly, maintenance, power, quality, stores, factory admin. The profit centre on the cost centre carries its costs to the profit centre P&L.",
+      "needs": [
+        "cca.std-hier",
+        "cca.categories"
+      ],
+      "key_fields": "Cost centre, valid from, person responsible, category, hierarchy area, company code, business area, profit centre, currency",
+      "check_table": "CSKS, CSKT",
+      "example": "FA01-PRESS, FA01-MOULD, FA01-GRIND, FA01-ASSY (category F); FA01-MAINT, FA01-POWER, FA01-QA, FA01-STORE (category H); FA01-ADMIN (V)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cost centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "cca.groups",
+      "title": "Cost centre groups",
+      "tcode": "KSH1",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Master Data → Cost Center Group → Create",
+      "why": "Alternative groupings beside the standard hierarchy, used as senders and receivers in cycles and for reports.",
+      "needs": [
+        "cca.create"
+      ],
+      "key_fields": "Group, nodes, cost centres",
+      "check_table": "SETHEADER",
+      "example": "FA01-PRODN (the 4 production cost centres) = receivers of the power and maintenance assessment",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cost centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "cca.actual-post",
+      "title": "Post expenses to cost centre",
+      "tcode": "F-02 / FB50 (KB11N, KB21N, KB31N)",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Actual Postings",
+      "why": "Primary costs arrive from FI and MM (FB50, MIGO consumption). Inside CO: KB21N direct activity allocation (for example maintenance hours to a production cost centre), KB11N repostings of wrong postings, KB31N actual SKF quantities.",
+      "needs": [
+        "cca.create",
+        "cca.activity-types"
+      ],
+      "key_fields": "Document date, cost element, sender/receiver cost centre, activity type, quantity",
+      "check_table": "COEP, COBK (S/4: ACDOCA)",
+      "example": "Power bill ₹6 lakh to FA01-POWER via FB50; KB31N: KWH actual per production cost centre",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cost centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "cca.reports",
+      "title": "Display cost centre report",
+      "tcode": "KSB1 / S_ALR_87013611",
+      "spro": "Information System → Accounting → Controlling → Cost Center Accounting → Plan/Actual Comparisons",
+      "why": "S_ALR_87013611 cost centres actual/plan/variance; S_ALR_87013627 activity prices; KSB1 actual line items for drill-down.",
+      "needs": [
+        "cca.actual-post"
+      ],
+      "key_fields": "Controlling area, fiscal year, periods, version, cost centre group",
+      "check_table": "COSS, COSP, COEP",
+      "example": "Review FA01-PRODN plan vs actual for April 2027",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cost centre accounting",
+      "advanced": false
+    },
+    {
+      "id": "cca.activity-types",
+      "title": "Activity types",
+      "tcode": "KL01",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Master Data → Activity Type → Individual Processing → Create",
+      "why": "What a production cost centre 'sells': machine hours, labour hours, setup hours. The activity type is valued at an activity price and posted through a secondary cost element of category 43. Work centres in routings point to these.",
+      "needs": [
+        "co.secondary-ce",
+        "cca.create"
+      ],
+      "key_fields": "Activity type, unit, cost centre categories allowed, ATyp category (1 = manual entry, manual allocation), allocation cost element, price indicator",
+      "check_table": "CSLA, CSLT",
+      "example": "MCH (machine hour, H, cost element 943000), LAB (labour hour, 943100), SET (setup hour, 943200)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Activity types",
+      "advanced": false
+    },
+    {
+      "id": "cca.activity-groups",
+      "title": "Create activity type groups",
+      "tcode": "KLH1",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Master Data → Activity Type Group → Create",
+      "why": "Groups activity types for planning, reports and allocation cycles, like cost centre groups.",
+      "needs": [
+        "cca.activity-types"
+      ],
+      "key_fields": "Group name, description, activity types assigned",
+      "check_table": "SETHEADER / SETLEAF (sets, class 0105)",
+      "example": "FMA1: ACT_PROD = MACHHR + LABHR.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Activity types",
+      "advanced": false
+    },
+    {
+      "id": "cca.plan-activity",
+      "title": "Maintain activity rates (plan activity and prices)",
+      "tcode": "KP26",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Planning → Activity Output/Prices → Change",
+      "why": "Plans how many hours each production cost centre will deliver. Capacity and output drive the plan price: total plan cost ÷ plan activity. You can also type a political price here instead of calculating it.",
+      "needs": [
+        "cca.activity-types",
+        "cobase.versions"
+      ],
+      "key_fields": "Version, period, cost centre, activity type, plan activity, capacity, fixed/variable price, price indicator (1 = plan price calculated by KSPI, 3 = manual)",
+      "check_table": "COSL, COST",
+      "example": "FA01-PRESS: MCH 2,000 h/month, capacity 2,400 h; LAB 3,000 h/month",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Maintain activity rates (KP26)",
+      "advanced": false
+    },
+    {
+      "id": "cca.assess-ce",
+      "title": "Create assessment cost element",
+      "tcode": "KA06",
+      "spro": "Accounting → Controlling → Cost Element Accounting → Master Data → Cost Element → Individual Processing → Create Secondary",
+      "why": "Assessment posts under a secondary cost element of category 42, so the receiver sees \"assessed overhead\" instead of the original primary cost elements.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Cost element, valid from, category 42",
+      "check_table": "CSKA / CSKB",
+      "example": "FMCA: 940000 Assessment – admin overhead.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Assessment & distribution",
+      "advanced": false
+    },
+    {
+      "id": "cca.assessment",
+      "title": "Create assessment cycle",
+      "tcode": "KSU1",
+      "spro": "Controlling → Cost Center Accounting → Actual Postings → Period-End Closing → Assessment → Maintain Assessment",
+      "why": "Clears service cost centres to production cost centres at month end using a secondary cost element (cat 42). The original cost elements are lost on the receiver; you see 'Assessment of utilities'.",
+      "needs": [
+        "cca.actual-post",
+        "cca.assess-ce",
+        "cca.groups"
+      ],
+      "key_fields": "Cycle, start date, segment: sender cost centre and cost element group, receiver, tracing factor, assessment cost element",
+      "check_table": "T811C, T811S, T811K",
+      "example": "Cycle FMASS1: FA01-ADMIN → all production by HEADS; FA01-STORE → production by AREA",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Assessment & distribution",
+      "advanced": false
+    },
+    {
+      "id": "cca.assessment-run",
+      "title": "Run assessment",
+      "tcode": "KSU5",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Period-End Closing → Single Functions → Allocations → Assessment",
+      "why": "Check the sender's balance in KSB1 first, run the cycle as a test, then for real. Senders are credited and receivers debited under the assessment cost element.",
+      "needs": [
+        "cca.assessment"
+      ],
+      "key_fields": "Period, fiscal year, cycle, test run, detail lists",
+      "check_table": "COEP (line items, value type 04), COSS",
+      "example": "FMA1 period 9: admin cost centre credited, production cost centres debited by 940000.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Assessment & distribution",
+      "advanced": false
+    },
+    {
+      "id": "cca.distribution",
+      "title": "Create distribution cycle",
+      "tcode": "KSV1",
+      "spro": "Controlling → Cost Center Accounting → Actual Postings → Period-End Closing → Distribution → Define Distribution",
+      "why": "Like assessment but keeps the original primary cost element on the receiver, so the production cost centre still sees 'Power and fuel'. Works only for primary costs.",
+      "needs": [
+        "cca.actual-post",
+        "cca.groups"
+      ],
+      "key_fields": "Cycle, segment, sender, receiver, tracing factor",
+      "check_table": "T811C, T811S",
+      "example": "Cycle FMDIS1: FA01-POWER → production cost centres by actual KWH",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Assessment & distribution",
+      "advanced": false
+    },
+    {
+      "id": "cca.distribution-run",
+      "title": "Run distribution",
+      "tcode": "KSV5",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Period-End Closing → Single Functions → Allocations → Distribution",
+      "why": "Like assessment, but the original primary cost elements are kept on the receivers. Check KSB1 before and after.",
+      "needs": [
+        "cca.distribution"
+      ],
+      "key_fields": "Period, fiscal year, cycle, test run",
+      "check_table": "COEP, COSS",
+      "example": "FMA1: electricity 420500 distributed to production cost centres by kWh.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Assessment & distribution",
+      "advanced": false
+    },
+    {
+      "id": "cca.skf",
+      "title": "Statistical key figures",
+      "tcode": "KK01",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Master Data → Statistical Key Figures → Individual Processing → Create",
+      "why": "Non-money measures used as tracing factors for assessment and distribution, and for ratios. Fixed values (floor area, headcount) carry forward month to month; totals values (kWh consumed) are entered each period.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "SKF, unit, fixed value (1) or totals value (2)",
+      "check_table": "TKA03",
+      "example": "HEADS (headcount, fixed), AREA (sq ft, fixed), KWH (power consumed, totals)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "cca.planner-profile",
+      "title": "Planner profile and layouts",
+      "tcode": "KP34 / KP65",
+      "spro": "Controlling → Cost Center Accounting → Planning → Manual Planning → Define User-Defined Planner Profiles / Create Planning Layouts",
+      "why": "Decides which planning screens a planner sees (cost element plan, activity plan, SKF plan). SAP standard profile SAPALL is enough for practice.",
+      "needs": [
+        "cca.create"
+      ],
+      "key_fields": "Planner profile, planning area, layout, default values",
+      "check_table": "TKES1",
+      "example": "Use SAPALL in practice",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "cca.plan-skf",
+      "title": "Plan statistical key figures",
+      "tcode": "KP46",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Planning → Statistical Key Figures → Change",
+      "why": "Plan values for the tracing factors of plan assessment and distribution.",
+      "needs": [
+        "cca.skf",
+        "cobase.versions"
+      ],
+      "key_fields": "Version, period, cost centre, SKF, plan quantity",
+      "check_table": "COSR",
+      "example": "FY 2027 version 0: FA01-PRESS 6,000 sq ft, 40 heads; FA01-GRIND 4,000 sq ft, 25 heads",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "cca.plan-costs",
+      "title": "Plan primary costs",
+      "tcode": "KP06",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Planning → Cost and Activity Inputs → Change",
+      "why": "Plans the costs of each cost centre by cost element, fixed and variable. Variable cost is planned per activity type so it moves with output in target costs and variance analysis.",
+      "needs": [
+        "co.primary-ce",
+        "cca.create",
+        "cobase.versions"
+      ],
+      "key_fields": "Version, period, cost centre, cost element, activity type, plan fixed cost, plan variable cost",
+      "check_table": "COSP",
+      "example": "FA01-PRESS: wages ₹18 lakh fixed, power ₹4 lakh variable on MCH, consumables ₹1.5 lakh variable",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "cca.plan-alloc",
+      "title": "Plan assessment and distribution",
+      "tcode": "KSU7 / KSUB, KSV7 / KSVB",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Planning → Allocations → Assessment / Distribution",
+      "why": "Moves the plan costs of service cost centres (power, maintenance, stores) to production cost centres before the plan price is calculated, so machine-hour rates include their share of support costs.",
+      "needs": [
+        "cca.plan-costs",
+        "cca.plan-skf",
+        "cca.groups"
+      ],
+      "key_fields": "Cycle, segments, sender, receiver, tracing factor (SKF, fixed %, plan activity)",
+      "check_table": "T811C, T811S",
+      "example": "Plan cycle FMPLAN1: FA01-POWER → production cost centres by planned KWH",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "cca.price-calc",
+      "title": "Plan price calculation",
+      "tcode": "KSPI",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Planning → Planning Aids → Plan Price Calculation",
+      "why": "Calculates the activity price = plan cost ÷ plan activity, iteratively when cost centres supply each other. These prices value activity confirmations on production orders and feed the standard cost estimate.",
+      "needs": [
+        "cca.plan-activity",
+        "cca.plan-alloc"
+      ],
+      "key_fields": "Version, fiscal year, cost centre group, test run",
+      "check_table": "COST",
+      "example": "FA01-PRESS MCH = ₹1,450 per hour (₹1,000 fixed + ₹450 variable)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "cca.actual-price",
+      "title": "Actual activity price calculation",
+      "tcode": "KSII",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Period-End Closing → Activity Price Calculation",
+      "why": "Optional. Calculates actual prices = actual cost ÷ actual activity and can revalue orders at actual (CON2). Many companies stay on plan prices and let the Material Ledger handle actual costing instead.",
+      "needs": [
+        "cca.actual-post"
+      ],
+      "key_fields": "Version, period, revaluation setting in the version",
+      "check_table": "COST",
+      "example": "Not used at FMA1; ML actual costing used instead",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "cca.variance",
+      "title": "Target costs and variances",
+      "tcode": "KSS2",
+      "spro": "Accounting → Controlling → Cost Center Accounting → Period-End Closing → Variance Calculation",
+      "why": "Compares actual cost with target cost (plan cost adjusted to actual activity) and splits the difference into price, quantity, volume, input and output variances. This is where the cost centre manager is held to account.",
+      "needs": [
+        "cca.price-calc",
+        "cca.assessment"
+      ],
+      "key_fields": "Target cost version (0 = for analysis), variance variant, cost centre group, period",
+      "check_table": "COSS, COSP",
+      "example": "FA01-PRESS: target ₹22 lakh, actual ₹24.3 lakh, volume variance because only 1,700 of 2,000 MCH were run",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    }
+  ]
+}

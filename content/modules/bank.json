@@ -1,0 +1,263 @@
+{
+  "id": "bank",
+  "title": "House banking & payment program",
+  "area": "FI",
+  "summary": "House banks and bank keys, cheque lots and registers, the automatic payment program (FBZP set-up and F110 run), and bank reconciliation.",
+  "notes": "House banks, bank reconciliation (FF_5) and the automatic payment program (FBZP, F110).",
+  "steps": [
+    {
+      "id": "bank.house-bank",
+      "title": "Create house bank",
+      "tcode": "FI12",
+      "spro": "Financial Accounting (New) → Bank Accounting → Bank Accounts → Define House Banks",
+      "why": "A house bank is a bank where the company code holds accounts. Each house bank has account IDs, and each account ID points to one GL bank account.",
+      "needs": [
+        "es.company-code",
+        "glpost.fs00"
+      ],
+      "key_fields": "Company code, house bank (5 chars), bank country, bank key; account ID, bank account number, currency, GL account",
+      "check_table": "T012 (house banks), T012K (account IDs)",
+      "example": "FMH1: HDFC1 HDFC Bank Somajiguda, account ID CA01 → GL 220010.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "House bank",
+      "advanced": false
+    },
+    {
+      "id": "bank.bank-key",
+      "title": "Create bank key",
+      "tcode": "FI01",
+      "spro": "Accounting → Financial Accounting → Banks → Master Data → Bank Master Record → Create",
+      "why": "The bank directory entry: one bank branch identified by country and bank key (in India usually the IFSC). Used by house banks and by vendor / customer bank details.",
+      "needs": [],
+      "key_fields": "Bank country, bank key, bank name, region, branch, SWIFT",
+      "check_table": "BNKA",
+      "example": "IN / HDFC0000123: HDFC Bank, Somajiguda, Hyderabad.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "House bank",
+      "advanced": false
+    },
+    {
+      "id": "bank.cheque-lots",
+      "title": "Maintain cheque lots",
+      "tcode": "FCHI",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Environment → Check Information → Number Ranges",
+      "why": "Defines the cheque book numbers per house bank and account ID (paying company code, house bank, account) so cheques can be issued and tracked.",
+      "needs": [
+        "bank.house-bank"
+      ],
+      "key_fields": "Paying company code, house bank, account ID, lot number, cheque number from – to",
+      "check_table": "PCEC",
+      "example": "FMH1 / HDFC1 / CA01: lot 1 = 000101–000200.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cheque management",
+      "advanced": false
+    },
+    {
+      "id": "bank.cheque-assign",
+      "title": "Assign cheque number to payment document",
+      "tcode": "FCH5",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Environment → Check Information → Create → Manually",
+      "why": "Links a cheque number from the lot to a payment posted with F-53 (manual cheque).",
+      "needs": [
+        "bank.cheque-lots",
+        "ap.payment"
+      ],
+      "key_fields": "Paying company code, house bank, account, payment document, cheque number",
+      "check_table": "PAYR",
+      "example": "Assign cheque 000101 to the F-53 payment to 100001.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cheque management",
+      "advanced": false
+    },
+    {
+      "id": "bank.cheque-display",
+      "title": "Display cheque information",
+      "tcode": "FCH1",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Environment → Check Information → Display",
+      "why": "Shows one cheque: payee, amount, payment document, encashment date.",
+      "needs": [
+        "bank.cheque-assign"
+      ],
+      "key_fields": "Paying company code, house bank, account, cheque number",
+      "check_table": "PAYR",
+      "example": "Display cheque 000101.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cheque management",
+      "advanced": false
+    },
+    {
+      "id": "bank.cheque-register",
+      "title": "Display cheque register",
+      "tcode": "FCHN",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Environment → Check Information → Display → Check Register",
+      "why": "Lists all cheques issued, voided and encashed per house bank and account.",
+      "needs": [
+        "bank.cheque-assign"
+      ],
+      "key_fields": "Paying company code, house bank, account, date range",
+      "check_table": "PAYR",
+      "example": "FCHN for HDFC1 / CA01.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Cheque management",
+      "advanced": false
+    },
+    {
+      "id": "bank.app-all-cc",
+      "title": "APP: all company codes",
+      "tcode": "FBZP",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Outgoing Payments → Automatic Outgoing Payments → Payment Method/Bank Selection for Payment Program → Set Up All Company Codes for Payment Transactions",
+      "why": "Per company code: which company code pays for it (paying company code), tolerance days, special GL transactions to pay (e.g. A, F) and vendor / customer exemptions.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Company code, sending / paying company code, tolerance days for payable, special GL transactions to be paid",
+      "check_table": "T042",
+      "example": "FMH1 → paying company code FMH1, special GL F (requests) paid.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Automatic payment program (FBZP)",
+      "advanced": false
+    },
+    {
+      "id": "bank.app-paying-cc",
+      "title": "APP: paying company codes",
+      "tcode": "FBZP",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Outgoing Payments → Automatic Outgoing Payments → Payment Method/Bank Selection for Payment Program → Set Up Paying Company Codes for Payment Transactions",
+      "why": "Settings for the company code that actually pays: minimum amounts, forms for payment advice, bill of exchange settings.",
+      "needs": [
+        "bank.app-all-cc"
+      ],
+      "key_fields": "Paying company code, minimum amount for incoming / outgoing payment, forms, sender details",
+      "check_table": "T042",
+      "example": "FMH1: minimum outgoing ₹1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Automatic payment program (FBZP)",
+      "advanced": false
+    },
+    {
+      "id": "bank.app-method-country",
+      "title": "APP: payment methods in country",
+      "tcode": "FBZP",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Outgoing Payments → Automatic Outgoing Payments → Payment Method/Bank Selection for Payment Program → Set Up Payment Methods per Country for Payment Transactions",
+      "why": "Defines payment methods for the country (C = cheque, T = bank transfer / NEFT), whether for outgoing or incoming payments, document type and print program or DME format.",
+      "needs": [],
+      "key_fields": "Country, payment method, outgoing / incoming, payment method type (cheque, bank transfer), required master data, document type, print program / payment medium workbench format",
+      "check_table": "T042Z",
+      "example": "IN: C Cheque (RFFOUS_C), N NEFT / bank transfer.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Automatic payment program (FBZP)",
+      "advanced": false
+    },
+    {
+      "id": "bank.app-method-cc",
+      "title": "APP: payment methods in company code",
+      "tcode": "FBZP",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Outgoing Payments → Automatic Outgoing Payments → Payment Method/Bank Selection for Payment Program → Set Up Payment Methods per Company Code for Payment Transactions",
+      "why": "Activates the country payment methods for the paying company code with amount limits, foreign currency and form.",
+      "needs": [
+        "bank.app-method-country",
+        "bank.app-paying-cc"
+      ],
+      "key_fields": "Paying company code, payment method, minimum / maximum amount, foreign payments allowed, form",
+      "check_table": "T042E",
+      "example": "FMH1: C up to ₹10 lakh, N unlimited.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Automatic payment program (FBZP)",
+      "advanced": false
+    },
+    {
+      "id": "bank.app-bank-det",
+      "title": "APP: bank determination",
+      "tcode": "FBZP",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Outgoing Payments → Automatic Outgoing Payments → Payment Method/Bank Selection for Payment Program → Set Up Bank Determination for Payment Transactions",
+      "why": "Tells F110 which house bank and account to pay from: ranking order per payment method, bank accounts and available amounts.",
+      "needs": [
+        "bank.app-method-cc",
+        "bank.house-bank"
+      ],
+      "key_fields": "Paying company code; ranking order (method, currency, rank, house bank); bank accounts (house bank, method, account ID, bank sub-account); available amounts",
+      "check_table": "T042A (ranking), T042I (accounts), T042J (available amounts)",
+      "example": "FMH1: C and N → rank 1 HDFC1 / CA01.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Automatic payment program (FBZP)",
+      "advanced": false
+    },
+    {
+      "id": "bank.app-vendor",
+      "title": "Update APP information in vendor master",
+      "tcode": "FK02",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Master Records → Change",
+      "why": "The payment program pays only vendors with payment methods (and optionally a house bank) in the company code data, payment transactions screen.",
+      "needs": [
+        "ap.vendor",
+        "bank.app-bank-det"
+      ],
+      "key_fields": "Payment methods, house bank, payment block, bank details",
+      "check_table": "LFB1-ZWELS (methods), LFB1-HBKID (house bank), LFBK",
+      "example": "Vendor 100001: methods C N, house bank HDFC1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data update",
+      "advanced": false
+    },
+    {
+      "id": "bank.app-run",
+      "title": "Run automatic payment program",
+      "tcode": "F110",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Periodic Processing → Payments",
+      "why": "Run date + identification; parameters (company codes, payment methods, next payment date, vendors); proposal (review and edit); payment run (posts payments and clears invoices); printout / DME file for the bank.",
+      "needs": [
+        "bank.app-vendor",
+        "ap.invoice"
+      ],
+      "key_fields": "Run date, identification, posting date, document entry date up to, company codes, payment methods, next payment date, vendor range, additional log",
+      "check_table": "REGUH (payment header), REGUP (paid items), REGUV (run control)",
+      "example": "Payment date the 5th, next payment date the 20th; DME → file → bank → payment.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Run APP (F110)",
+      "advanced": false
+    },
+    {
+      "id": "bank.brs",
+      "title": "Bank reconciliation statement (BRS)",
+      "tcode": "FF_5 (FF67 manual)",
+      "spro": "Financial Accounting (New) → Bank Accounting → Business Transactions → Payment Transactions → Electronic Bank Statement",
+      "why": "Imports the bank statement and clears the bank clearing accounts (cheques issued / deposited) against the main bank account. FF67 enters a statement by hand; FEBAN post-processes items.",
+      "needs": [
+        "bank.house-bank"
+      ],
+      "key_fields": "Statement format (MT940, BAI), house bank, account, posting rules, account symbols",
+      "check_table": "FEBKO (header), FEBEP (items)",
+      "example": "FMH1: main account 220010, cheques issued clearing 220011; the encashed cheque 000101 moves from 220011 to 220010.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Bank reconciliation",
+      "advanced": false
+    }
+  ]
+}

@@ -1,0 +1,444 @@
+{
+  "id": "ap",
+  "title": "Accounts payable",
+  "area": "FI",
+  "summary": "Vendor account groups and number ranges, tolerances, reconciliation accounts, vendor master, invoices, payments, vendor advances, payment terms and cash discount.",
+  "notes": "Vendors are a sub-ledger: every vendor posting also updates the reconciliation account in the GL.",
+  "steps": [
+    {
+      "id": "ap.acct-groups",
+      "title": "Define account groups with screen layout (vendors)",
+      "tcode": "OBD3",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Vendor Accounts → Master Data → Preparations for Creating Vendor Master Data → Define Account Groups with Screen Layout (Vendors)",
+      "why": "The account group decides the vendor number range, whether it is a one-time vendor, and which fields in FK01 are required, optional or suppressed (general data, company code data, purchasing data).",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Account group (4 chars), description, one-time account flag, field status for general / company code / purchasing data",
+      "check_table": "T077K (texts T077Y)",
+      "example": "FMH1: DOMV Domestic vendors (car manufacturer, parts and service suppliers), IMPV Import vendors, ONEV One-time vendors.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Configuration",
+      "advanced": false
+    },
+    {
+      "id": "ap.number-ranges",
+      "title": "Create number ranges for vendor accounts",
+      "tcode": "XKN1",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Vendor Accounts → Master Data → Preparations for Creating Vendor Master Data → Create Number Ranges for Vendor Accounts",
+      "why": "Number ranges are defined once per client (not per company code) and can be internal (system gives the number) or external (you type it).",
+      "needs": [],
+      "key_fields": "Number range key (2 chars), from – to number, external flag",
+      "check_table": "NRIV (object KREDITOR)",
+      "example": "FMH1: 01 = 100000–199999 internal (domestic), 02 = 200000–299999 internal (import), 03 = A–ZZZZ external (one-time).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Configuration",
+      "advanced": false
+    },
+    {
+      "id": "ap.assign-nr",
+      "title": "Assign number ranges to vendor account groups",
+      "tcode": "OBAS",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Vendor Accounts → Master Data → Preparations for Creating Vendor Master Data → Assign Number Ranges to Vendor Account Groups",
+      "why": "Links each account group to its number range, so a vendor created in DOMV gets the next number from range 01.",
+      "needs": [
+        "ap.acct-groups",
+        "ap.number-ranges"
+      ],
+      "key_fields": "Account group, number range",
+      "check_table": "T077K-NUMKR",
+      "example": "DOMV → 01, IMPV → 02, ONEV → 03.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Configuration",
+      "advanced": false
+    },
+    {
+      "id": "ap.tolerance",
+      "title": "Define tolerances for customers / vendors",
+      "tcode": "OBA3",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Outgoing Payments → Manual Outgoing Payments → Define Tolerances (Vendors)",
+      "why": "The permitted payment difference when clearing a vendor or customer: within the tolerance SAP posts the difference automatically (to a payment difference account) instead of leaving a residual item.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Company code, tolerance group (blank = default), permitted payment difference for gain / loss (amount and %), residual item settings",
+      "check_table": "T043G",
+      "example": "FMH1, default group: gain ₹100 / 1%, loss ₹100 / 1%.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Configuration",
+      "advanced": false
+    },
+    {
+      "id": "ap.doc-types",
+      "title": "Define document types and number ranges (AP)",
+      "tcode": "OBA7 / FBN1",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → … (same as GL: Financial Accounting Global Settings → Document → Document Types / Document Number Ranges)",
+      "why": "Vendor documents use their own document types, each with a number range and allowed account types (K must be allowed).",
+      "needs": [
+        "gl.doc-types",
+        "gl.number-ranges"
+      ],
+      "key_fields": "KR vendor invoice, KG vendor credit memo, KZ vendor payment, KA vendor document; number range per type and fiscal year",
+      "check_table": "T003, NRIV (object RF_BELEG)",
+      "example": "FMH1: KR → range 19 (1900000000–1999999999), KZ → range 15 (1500000000–1599999999).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Configuration",
+      "advanced": false
+    },
+    {
+      "id": "ap.recon-acct",
+      "title": "Create vendor reconciliation account",
+      "tcode": "FS00",
+      "spro": "GL master: FS00 (balance sheet account)",
+      "why": "The GL account that carries the total of all vendor balances. You cannot post to it directly: only through vendor postings. It is set with \"Reconciliation account for account type K\".",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Balance sheet account, account group LIAB, reconciliation account type K, sort key 012 (vendor number), field status group G067",
+      "check_table": "SKB1-MITKZ = K",
+      "example": "FMCA/FMH1: 120000 Sundry creditors – domestic, 120100 Sundry creditors – import.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "ap.inventory-acct",
+      "title": "Create inventory account",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "A balance sheet account for stock purchased on vendor invoices. Before MM integration you post to it directly with FB60; once OBYC (BSX) is set, it is posted automatically and should be flagged \"Post automatically only\".",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Balance sheet account, group ASST, only balances in local currency, line item display",
+      "check_table": "SKA1 / SKB1",
+      "example": "FMH1: 230100 Stock of vehicles, 230200 Stock of spare parts.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "ap.service-acct",
+      "title": "Create service (expense) account",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "A P&L account for services bought from vendors (repairs, security, housekeeping). In ECC it also needs a primary cost element so that a cost centre is required on posting.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "P&L statement account, group EXPN, tax category, field status group G004 (cost accounts)",
+      "check_table": "SKA1 / SKB1",
+      "example": "FMH1: 450100 Repairs & maintenance, 450200 Security charges.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "ap.vendor",
+      "title": "Create vendor master",
+      "tcode": "FK01 (XK01 with purchasing data)",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Master Records → Create",
+      "why": "Creates the vendor in the company code: general data (name, address, tax numbers), company code data (reconciliation account, payment terms, payment methods) and bank details. FK01 is accounting only; XK01 adds purchasing data.",
+      "needs": [
+        "ap.assign-nr",
+        "ap.recon-acct"
+      ],
+      "key_fields": "Vendor, company code, account group; name, address, PAN / GSTIN; reconciliation account, sort key, payment terms, payment methods, house bank",
+      "check_table": "LFA1 (general), LFB1 (company code), LFBK (bank), LFM1 (purchasing org)",
+      "example": "FMH1: vendor 100001 Shree Auto Parts, Hyderabad, recon 120000, terms 0001.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "ap.invoice",
+      "title": "Post vendor invoice",
+      "tcode": "FB60 / F-43",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document Entry → Invoice",
+      "why": "Credits the vendor (and so the reconciliation account) and debits the expense or stock account. FB60 is the single-screen entry; F-43 the classic posting-key entry (31 vendor credit, 40 GL debit).",
+      "needs": [
+        "ap.vendor",
+        "ap.doc-types"
+      ],
+      "key_fields": "Vendor, invoice date, posting date, amount, reference (vendor invoice no.), GL account and cost object on the debit side, tax code",
+      "check_table": "BKPF / BSEG; open item in BSIK",
+      "example": "FMH1: FB60 vendor 100001, ₹50,000 repairs to 450100, cost centre CC_WSHOP.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data",
+      "advanced": false
+    },
+    {
+      "id": "ap.line-items",
+      "title": "Display vendor line item report",
+      "tcode": "FBL1N",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Account → Display/Change Line Items",
+      "why": "Open, cleared or all items for one or more vendors, with special GL items (advances) if selected. The everyday AP report.",
+      "needs": [
+        "ap.invoice"
+      ],
+      "key_fields": "Vendor, company code, open / cleared / all items, key date, special GL transactions, layout",
+      "check_table": "BSIK (open), BSAK (cleared)",
+      "example": "FMH1: FBL1N for 100001, open items: the ₹50,000 invoice.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data",
+      "advanced": false
+    },
+    {
+      "id": "ap.period",
+      "title": "Display vendor period-wise report",
+      "tcode": "FK10N",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Account → Display Balances",
+      "why": "Balance of a vendor per period (debit, credit, cumulative) with drill-down. Special GL balances (advances) show separately.",
+      "needs": [
+        "ap.invoice"
+      ],
+      "key_fields": "Vendor, company code, fiscal year",
+      "check_table": "LFC1 (totals), LFC3 (special GL totals)",
+      "example": "FMH1: FK10N for 100001, fiscal year 2026.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data",
+      "advanced": false
+    },
+    {
+      "id": "ap.payment",
+      "title": "Post vendor outgoing payment",
+      "tcode": "F-53 (F-58 with cheque print)",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document Entry → Outgoing Payment → Post",
+      "why": "Pays the vendor from the bank account and clears the invoice(s) selected. The invoice moves from open (BSIK) to cleared (BSAK) with the payment as clearing document.",
+      "needs": [
+        "ap.invoice"
+      ],
+      "key_fields": "Posting date, bank GL account, amount, vendor, open items to clear",
+      "check_table": "BSAK (cleared), BKPF-AUGBL / BSEG-AUGBL (clearing document)",
+      "example": "FMH1: pay ₹50,000 to 100001 from 220010 HDFC, clearing the FB60 invoice.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data",
+      "advanced": false
+    },
+    {
+      "id": "ap.adv-recon",
+      "title": "Create vendor advance reconciliation account",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "Advances to vendors are an asset, not a liability, so they need their own reconciliation account (type K) that the special GL indicator points to.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Balance sheet account, group ASST, reconciliation account type K",
+      "check_table": "SKB1-MITKZ = K",
+      "example": "FMH1: 260100 Advances to suppliers.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Vendor advance",
+      "advanced": false
+    },
+    {
+      "id": "ap.adv-assign",
+      "title": "Assign normal and advance (special GL) reconciliation accounts",
+      "tcode": "OBYR",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Down Payment Made → Define Alternative Reconciliation Account for Down Payments",
+      "why": "For special GL indicator A (down payment) and F (down payment request), tells SAP which special reconciliation account replaces the normal one.",
+      "needs": [
+        "ap.recon-acct",
+        "ap.adv-recon"
+      ],
+      "key_fields": "Chart of accounts, account type K, special GL indicator (A, F), normal reconciliation account → special GL account",
+      "check_table": "T074 (special GL accounts), T074U (special GL indicators)",
+      "example": "FMCA: K / A: 120000 → 260100.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Vendor advance",
+      "advanced": false
+    },
+    {
+      "id": "ap.adv-request",
+      "title": "Create vendor advance request",
+      "tcode": "F-47",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document Entry → Down Payment → Request",
+      "why": "A noted item (special GL indicator F): it does not update the GL, it only reminds and can be paid by the payment program. Check it in FBL1N with \"noted items\" selected.",
+      "needs": [
+        "ap.adv-assign"
+      ],
+      "key_fields": "Vendor, special GL indicator F, due date, amount",
+      "check_table": "BSIK with BSTAT = S (noted item)",
+      "example": "Request an advance of ₹25,000 for a parts vendor.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Vendor advance",
+      "advanced": false
+    },
+    {
+      "id": "ap.adv-post",
+      "title": "Post vendor advance",
+      "tcode": "F-48",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document Entry → Down Payment → Down Payment",
+      "why": "Pays the advance: credit bank, debit vendor with special GL indicator A, which posts to the advance reconciliation account (260100). If a request exists, select it so it is cleared.",
+      "needs": [
+        "ap.adv-request"
+      ],
+      "key_fields": "Vendor, special GL indicator A, bank account, amount, request to transfer",
+      "check_table": "BSIK (special GL item, UMSKZ = A)",
+      "example": "Pay ₹10,000 advance to 100001; FBL1N now shows a special GL item.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Vendor advance",
+      "advanced": false
+    },
+    {
+      "id": "ap.adv-invoice",
+      "title": "Post vendor invoice (against advance)",
+      "tcode": "FB60",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document Entry → Invoice",
+      "why": "A normal invoice; SAP warns that a down payment exists. The invoice is open on the normal reconciliation account, the advance on the special one.",
+      "needs": [
+        "ap.adv-post"
+      ],
+      "key_fields": "As for any vendor invoice",
+      "check_table": "BSIK",
+      "example": "Invoice ₹15,000 from 100001.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Vendor advance",
+      "advanced": false
+    },
+    {
+      "id": "ap.adv-clear",
+      "title": "Clear vendor (advance against invoice)",
+      "tcode": "F-44 (F-54 for down payment clearing)",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Account → Clear",
+      "why": "First transfer the advance to the invoice (F-54 clears the down payment against the invoice), then clear the rest with the payment. F-44 can also clear invoice and advance together once the balance is paid.",
+      "needs": [
+        "ap.adv-invoice"
+      ],
+      "key_fields": "Vendor, clearing date, open items (invoice, advance), residual",
+      "check_table": "BSAK (cleared items)",
+      "example": "Clear 15,000 invoice with 10,000 advance and 5,000 payment; FBL1N shows no open items.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Vendor advance",
+      "advanced": false
+    },
+    {
+      "id": "ap.pay-terms",
+      "title": "Create payment terms",
+      "tcode": "OBB8",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Incoming Invoices/Credit Memos → Maintain Terms of Payment",
+      "why": "Payment terms calculate the due date and any cash discount from the baseline date, e.g. 2% if paid within 10 days, net in 30.",
+      "needs": [],
+      "key_fields": "Payment term key (4 chars), account type (customer / vendor), baseline date rule, instalments, discount % and days, net days",
+      "check_table": "T052 (texts T052U)",
+      "example": "FMH1: FM10 = 2% within 10 days, net 30 days.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Payment terms & cash discount",
+      "advanced": false
+    },
+    {
+      "id": "ap.cd-acct",
+      "title": "Create GL account for cash discount received",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "A P&L income account for discounts received from vendors.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "P&L statement account, group INCM, post automatically only",
+      "check_table": "SKA1 / SKB1",
+      "example": "FMH1: 810500 Cash discount received.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Payment terms & cash discount",
+      "advanced": false
+    },
+    {
+      "id": "ap.cd-assign",
+      "title": "Assign GL account for cash discount received",
+      "tcode": "OBXU",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Outgoing Payments → Outgoing Payments Global Settings → Define Accounts for Cash Discount Taken",
+      "why": "Automatic account determination: transaction SKE (cash discount received) posts to this account during payment.",
+      "needs": [
+        "ap.cd-acct"
+      ],
+      "key_fields": "Chart of accounts, transaction SKE, account",
+      "check_table": "T030 (KTOSL = SKE)",
+      "example": "FMCA: SKE → 810500.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Payment terms & cash discount",
+      "advanced": false
+    },
+    {
+      "id": "ap.cd-invoice",
+      "title": "Post vendor invoice with payment terms",
+      "tcode": "FB60",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document Entry → Invoice",
+      "why": "Enter or default (from the vendor master) the payment term; the invoice line now shows the discount % and due dates.",
+      "needs": [
+        "ap.pay-terms",
+        "ap.vendor"
+      ],
+      "key_fields": "Payment term, baseline date",
+      "check_table": "BSEG-ZTERM, ZFBDT, ZBD1T, ZBD1P",
+      "example": "FMH1: ₹1,00,000 invoice with FM10.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Payment terms & cash discount",
+      "advanced": false
+    },
+    {
+      "id": "ap.cd-payment",
+      "title": "Post vendor payment with cash discount",
+      "tcode": "F-53",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document Entry → Outgoing Payment → Post",
+      "why": "Paying within the discount period: SAP calculates 2% discount and posts it to the SKE account automatically; you pay ₹98,000 and clear ₹1,00,000.",
+      "needs": [
+        "ap.cd-invoice",
+        "ap.cd-assign"
+      ],
+      "key_fields": "Bank account, amount, vendor, items to clear (discount shown per item)",
+      "check_table": "BSAK; discount line on 810500",
+      "example": "Pay 98,000 within 10 days; check 810500 for 2,000.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Payment terms & cash discount",
+      "advanced": false
+    }
+  ]
+}

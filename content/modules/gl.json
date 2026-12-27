@@ -1,0 +1,208 @@
+{
+  "id": "gl",
+  "title": "General ledger configuration",
+  "area": "FI",
+  "summary": "Chart of accounts, account groups, retained earnings, tolerances, document types and number ranges: the settings you need before the first GL account or posting.",
+  "notes": "Account plan used in the examples, chart FMCA: 100000–149999 equity & liabilities, 150000–199999 fixed assets, 200000–299999 current assets (incl. bank 220000–229999), 400000–799999 expenses, 800000–899999 revenue.",
+  "steps": [
+    {
+      "id": "gl.coa",
+      "title": "Define chart of accounts",
+      "tcode": "OB13",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Master Data → G/L Accounts → Preparations → Edit Chart of Accounts List",
+      "why": "The list of GL accounts. Several company codes can share one operating chart of accounts, which keeps group reporting simple.",
+      "needs": [],
+      "key_fields": "Chart of accounts (4 characters), description, maintenance language, length of GL account number, group chart of accounts",
+      "check_table": "T004",
+      "example": "FMCA = Fictional Motors chart of accounts, length 6, shared by FMH1 and FMM1",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "General ledger accounting",
+      "advanced": false
+    },
+    {
+      "id": "gl.assign-coa",
+      "title": "Assign company code to chart of accounts",
+      "tcode": "OB62",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Master Data → G/L Accounts → Preparations → Assign Company Code to Chart of Accounts",
+      "why": "Tells each company code which chart of accounts it posts to. A country chart of accounts (for local statutory needs) can also be entered here.",
+      "needs": [
+        "es.company-code",
+        "gl.coa"
+      ],
+      "key_fields": "Company code → chart of accounts, country chart of accounts",
+      "check_table": "T001 (field KTOPL)",
+      "example": "FMH1 → FMCA, FMM1 → FMCA",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "General ledger accounting",
+      "advanced": false
+    },
+    {
+      "id": "gl.acct-groups",
+      "title": "Define account group",
+      "tcode": "OBD4",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Master Data → G/L Accounts → Preparations → Define Account Group",
+      "why": "Groups control the number range of GL accounts and which fields are required, optional or hidden in FS00 (field status). The usual minimum is one group per kind of account: Assets and Liabilities on the balance sheet side, Income and Expenses on the P&L side. Real projects often split further (e.g. bank, reconciliation accounts, material accounts) to control fields more tightly.",
+      "needs": [
+        "gl.assign-coa"
+      ],
+      "key_fields": "Chart of accounts, account group, from–to number, field status per group",
+      "check_table": "T077S",
+      "example": "FMCA, four groups. Balance sheet: ASST Assets 150000–299999 (fixed assets 150000–199999, current assets incl. bank 200000–299999); LIAB Liabilities & equity 100000–149999. P&L: INCM Income 800000–899999; EXPN Expenses 400000–799999.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "General ledger accounting",
+      "advanced": false
+    },
+    {
+      "id": "gl.retained",
+      "title": "Define retained earnings account",
+      "tcode": "OB53",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Master Data → G/L Accounts → Preparations → Define Retained Earnings Account",
+      "why": "At year end, the balance of all P&L accounts is carried forward to this balance sheet account. Every P&L account points to a P&L statement account type (usually X).",
+      "needs": [
+        "gl.assign-coa"
+      ],
+      "key_fields": "Chart of accounts, P&L statement account type, retained earnings account",
+      "check_table": "T030 (KTOSL BIL)",
+      "example": "FMCA: type X → 105000 Surplus in P&L (Reserves & Surplus)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "General ledger accounting",
+      "advanced": false
+    },
+    {
+      "id": "gl.tolerance-gl",
+      "title": "Define tolerance groups for GL accounts",
+      "tcode": "OBA0",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Business Transactions → Open Item Clearing → Clearing Differences → Define Tolerance Groups for G/L Accounts",
+      "why": "Small differences allowed when clearing GL open items (for example a bank clearing account) and posted automatically.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Company code, tolerance group, debit/credit amount and percentage limits",
+      "check_table": "T043S",
+      "example": "FMH1, blank group: ₹10 or 1%",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "General ledger accounting",
+      "advanced": false
+    },
+    {
+      "id": "gl.tolerance-user",
+      "title": "Define tolerance groups for employees",
+      "tcode": "OBA4",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Document → Tolerance Groups → Define Tolerance Groups for Employees",
+      "why": "Limits how much a user may post per document and per line item, and payment differences allowed. A blank group applies to everyone; OB57 assigns named users to other groups. Without an entry for the company code, nobody can post.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Company code, group, amount per document, per open item, cash discount %, payment difference limits",
+      "check_table": "T043T, T043",
+      "example": "FMH1 blank group: ₹99,99,99,999 per document. Group CASH for cashiers: ₹2,00,000",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "General ledger accounting",
+      "advanced": false
+    },
+    {
+      "id": "gl.doc-types",
+      "title": "Define document types for entry view",
+      "tcode": "OBA7",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Document → Document Types → Define Document Types for Entry View",
+      "why": "The document type classifies postings (SA GL, KR vendor invoice, DR customer invoice, AB clearing…) and controls the number range, which account types may be posted, reversal document type, and required fields (reference, header text).",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Document type, number range, account types allowed (A, D, K, M, S), reverse doc type, net document type, reference required",
+      "check_table": "T003",
+      "example": "SA (GL), KR, KZ, DR, DZ, AB, AA; add ZC 'Cash day close' with its own number range",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "General ledger accounting",
+      "advanced": false
+    },
+    {
+      "id": "gl.number-ranges",
+      "title": "Define document number ranges for entry view",
+      "tcode": "FBN1",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Document → Document Number Ranges → Documents in Entry View → Define Document Number Ranges for Entry View",
+      "why": "Each company code and fiscal year needs number ranges for its document types. Missing ranges are the commonest error when posting in a new company code.",
+      "needs": [
+        "gl.doc-types"
+      ],
+      "key_fields": "Company code, range number, to-year, from–to, external flag",
+      "check_table": "NRIV (object RF_BELEG)",
+      "example": "FMH1, year 2026: 01 = 0100000000–0199999999 (SA), 19 = 1900000000–1999999999 (KR); copy to FMM1 etc. with the copy function",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "General ledger accounting",
+      "advanced": false
+    },
+    {
+      "id": "gl.posting-keys",
+      "title": "Posting keys",
+      "tcode": "OB41",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Document → Define Posting Keys",
+      "why": "Two-digit keys that say debit or credit, which account type, and which fields appear on the line item screen. Standard keys are rarely changed; learn them by heart.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "40 GL debit, 50 GL credit, 01/11 customer invoice/credit memo, 15 customer payment, 21/31 vendor credit memo/invoice, 25 vendor payment, 70/75 assets",
+      "check_table": "TBSL",
+      "example": "Interview: 'Which posting key for a vendor invoice?' 31",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "gl.split-method",
+      "title": "Document splitting: method and item categories",
+      "tcode": "",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Business Transactions → Document Splitting → Classify G/L Accounts for Document Splitting / Classify Document Types for Document Splitting",
+      "why": "So that customers, vendors, taxes and bank lines inherit a profit centre and segment from the revenue or expense lines, giving each profit centre a balanced balance sheet. Accounts get item categories (01000 balance sheet, 02000 customer, 03000 vendor, 30000 revenue, 20000 expense…); document types get business transaction variants.",
+      "needs": [
+        "glpost.fs00",
+        "gl.doc-types",
+        "cur.scenarios"
+      ],
+      "key_fields": "Splitting method 0000000012, item categories per account range, business transaction (0100 posting, 0200 customer invoice, 0300 vendor invoice, 1000 payment) per document type",
+      "check_table": "T8G10, T8G17 (check)",
+      "example": "FMCA: 210000 → 02000, 120000 → 03000, 800000–899999 → 30000, 400000–799999 → 20000",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    },
+    {
+      "id": "gl.split-activate",
+      "title": "Document splitting: characteristics and activation",
+      "tcode": "",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Business Transactions → Document Splitting → Define Document Splitting Characteristics for General Ledger Accounting / Activate Document Splitting",
+      "why": "Choose which fields are split (profit centre, segment, business area), whether the zero-balance check is on, and whether the field is mandatory. Then activate per company code. Turning it on after go-live is a project in itself, so decide early.",
+      "needs": [
+        "gl.split-method"
+      ],
+      "key_fields": "Characteristics PRCTR, SEGMENT (zero balance, mandatory), zero-balance clearing account, activation per company code",
+      "check_table": "FAGL_SPLIT_FLD (check)",
+      "example": "FMH1: PRCTR and SEGMENT, zero balance on, mandatory on",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    }
+  ]
+}

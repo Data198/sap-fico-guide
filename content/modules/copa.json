@@ -1,0 +1,213 @@
+{
+  "id": "copa",
+  "title": "Profitability analysis (CO-PA)",
+  "area": "CO",
+  "summary": "Market-segment profitability by customer, product, region and channel: operating concern, characteristics, value fields, data flows from SD, FI and settlement, derivation, assessment and reports.",
+  "notes": "Case company: FMA1 = Fictional Motors Auto Components Pvt Ltd, a manufacturer in the group (brake pads and clutch plates). Plants FA01 Hosur and FA02 Pune, controlling area FMA1. Every T-code and SPRO path is unverified until you have opened it in your own ECC system. Costing-based CO-PA stores data in value fields in its own tables (CE1xxxx–CE4xxxx). Account-based CO-PA uses cost elements and reconciles with FI. S/4HANA: account-based CO-PA is called margin analysis and lives in ACDOCA; costing-based still exists but SAP pushes margin analysis. In ECC, learn costing-based first: it is what most interview questions are about.",
+  "steps": [
+    {
+      "id": "copa.oc",
+      "title": "Create operating concern",
+      "tcode": "KEA0",
+      "spro": "Controlling → Profitability Analysis → Structures → Define Operating Concern → Maintain Operating Concern",
+      "why": "The operating concern holds the CO-PA structure for one or more controlling areas. Choose costing-based, account-based or both. Characteristics and value fields are added, then the data structures are generated.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Operating concern (4 characters), type (costing-based/account-based), currency, fiscal year variant, data structure status (generate)",
+      "check_table": "TKEB, CE1xxxx",
+      "example": "FMOC = Fictional Motors operating concern, costing-based and account-based",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.characteristics",
+      "title": "Characteristics",
+      "tcode": "KEA5",
+      "spro": "Controlling → Profitability Analysis → Structures → Define Operating Concern → Maintain Characteristics",
+      "why": "The 'by what' of profitability: customer, product, customer group, region, sales organisation, distribution channel come as standard; add your own (product line, OEM vs aftermarket).",
+      "needs": [
+        "copa.oc"
+      ],
+      "key_fields": "Characteristic name (WW…), data element, length, check table",
+      "check_table": "TKEF",
+      "example": "WWPLN product line (brake/clutch), WWCHN channel (OEM supply / aftermarket / export), WWOEM OEM customer group",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.value-fields",
+      "title": "Value fields",
+      "tcode": "KEA6",
+      "spro": "Controlling → Profitability Analysis → Structures → Define Operating Concern → Maintain Value Fields",
+      "why": "The 'how much' columns of costing-based CO-PA: gross revenue, discounts, freight, standard COGS split by cost component, production variances by category, overhead.",
+      "needs": [
+        "copa.oc"
+      ],
+      "key_fields": "Value field (VV…), amount or quantity, description",
+      "check_table": "TKEF",
+      "example": "VV010 revenue, VV020 discount, VV100 material cost, VV110 labour, VV120 machine, VV130 overhead, VV200 price variance, VV210 quantity variance",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.assign-ca",
+      "title": "Assign controlling area to operating concern",
+      "tcode": "KEKK",
+      "spro": "Enterprise Structure → Assignment → Controlling → Assign Controlling Area to Operating Concern",
+      "why": "Links the controlling area (and so its company codes) to the operating concern. After this, CO-PA must be active in OKKP for the controlling area.",
+      "needs": [
+        "copa.oc",
+        "cobase.components"
+      ],
+      "key_fields": "Controlling area, operating concern",
+      "check_table": "TKA01-ERKRS",
+      "example": "FMA1 → FMOC (and FMH1 → FMOC if you use CO-PA for the dealership)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.derivation",
+      "title": "Characteristic derivation",
+      "tcode": "KEDR",
+      "spro": "Controlling → Profitability Analysis → Master Data → Define Characteristic Derivation",
+      "why": "Fills characteristics that the source document doesn't carry: product line from the material, channel from the customer group, region from the customer. Uses derivation tables, table lookups and rules.",
+      "needs": [
+        "copa.characteristics"
+      ],
+      "key_fields": "Derivation steps: table lookup, derivation rule, move, enhancement",
+      "check_table": "T258I",
+      "example": "Material group BRK* → WWPLN = BRAKE; customer group 01 → WWCHN = OEM",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.valuation",
+      "title": "Valuation with the standard cost estimate",
+      "tcode": "KE40 / KE4U",
+      "spro": "Controlling → Profitability Analysis → Master Data → Valuation → Set Up Valuation Using Material Cost Estimate",
+      "why": "At billing time, costing-based CO-PA reads the product's standard cost estimate and fills the cost value fields by cost component, so contribution margins appear the moment you invoice.",
+      "needs": [
+        "copa.value-fields",
+        "pcp.ccs"
+      ],
+      "key_fields": "Costing key (costing variant, version), assignment of cost components to value fields, valuation strategy",
+      "check_table": "TKEV",
+      "example": "BP-100 sale: material → VV100, labour → VV110, machine → VV120, overhead → VV130",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.sd-transfer",
+      "title": "Transfer of billing documents from SD",
+      "tcode": "KE4I",
+      "spro": "Controlling → Profitability Analysis → Flows of Actual Values → Transfer of Billing Documents → Assign Value Fields",
+      "why": "Maps SD condition types to value fields: PR00 price → revenue, K007 discount → discount, VPRS cost → COGS (or use valuation instead).",
+      "needs": [
+        "copa.value-fields"
+      ],
+      "key_fields": "Condition type, value field, transfer +/-",
+      "check_table": "TKEVA04",
+      "example": "PR00 → VV010, K007 → VV020, KF00 freight → VV030",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.fi-transfer",
+      "title": "Direct postings from FI/MM",
+      "tcode": "KEI2",
+      "spro": "Controlling → Profitability Analysis → Flows of Actual Values → Direct Posting from FI/MM → Maintain PA Transfer Structure for Direct Postings",
+      "why": "When a GL posting has a profitability segment (for example freight on sales or a customer rebate), the PA transfer structure FI says which value field the cost element goes to.",
+      "needs": [
+        "copa.value-fields",
+        "co.primary-ce"
+      ],
+      "key_fields": "PA transfer structure FI, assignment lines: cost element interval → value field",
+      "check_table": "TKETR",
+      "example": "Outward freight 470000 → VV030",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.settle-transfer",
+      "title": "Variances and order settlement to CO-PA",
+      "tcode": "KEI1",
+      "spro": "Controlling → Profitability Analysis → Flows of Actual Values → Settlement of Production Variances / Transfer of Overhead",
+      "why": "PA transfer structure FE moves production order variances by variance category into separate value fields, so CO-PA shows actual margins, not just standard margins.",
+      "needs": [
+        "copa.value-fields",
+        "pco.variance-config"
+      ],
+      "key_fields": "PA transfer structure (FE), assignment: variance category → value field",
+      "check_table": "TKETR",
+      "example": "Input price variance → VV200, quantity variance → VV210, remaining → VV220",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.assessment",
+      "title": "Assess cost centres to CO-PA",
+      "tcode": "KEU1 / KEU5",
+      "spro": "Controlling → Profitability Analysis → Flows of Actual Values → Periodic Adjustments → Assessment of Cost Center Costs",
+      "why": "Sales, marketing and admin costs not tied to products are assessed into CO-PA, by revenue or quantity, to reach net profit per segment.",
+      "needs": [
+        "copa.value-fields",
+        "cca.actual-post"
+      ],
+      "key_fields": "Cycle, sender cost centre, receiver characteristics, tracing factor (value field), assessment cost element",
+      "check_table": "T811C",
+      "example": "FA-SALES cost centre → channel AFTERMARKET by revenue VV010",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "copa.reports",
+      "title": "CO-PA reports and line items",
+      "tcode": "KE30 / KE31 / KE24",
+      "spro": "Accounting → Controlling → Profitability Analysis → Information System",
+      "why": "KE31 creates drill-down reports (characteristics × value fields with formulas for contribution margins), KE30 runs them, KE24 shows actual line items.",
+      "needs": [
+        "copa.derivation",
+        "copa.sd-transfer"
+      ],
+      "key_fields": "Report form, characteristics, value fields, variables, layout",
+      "check_table": "CE1xxxx (line items), CE3xxxx (totals), S/4: ACDOCA",
+      "example": "Contribution margin by product line × channel: OEM brake pads CM1 18%, aftermarket 34%",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    }
+  ]
+}

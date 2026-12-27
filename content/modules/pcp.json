@@ -1,0 +1,252 @@
+{
+  "id": "pcp",
+  "title": "Product cost planning",
+  "area": "CO",
+  "summary": "The standard cost of a finished product: material master, BOM, work centre and routing; overhead costing sheet, cost component structure, costing variant; cost estimate, costing run, mark and release.",
+  "notes": "Case company: FMA1 = Fictional Motors Auto Components Pvt Ltd, a manufacturer in the group (brake pads and clutch plates). Plants FA01 Hosur and FA02 Pune, controlling area FMA1. Every T-code and SPRO path is unverified until you have opened it in your own ECC system. This is the heart of manufacturing CO. The standard cost estimate = material (from the BOM, valued by the valuation variant) + activities (from the routing, valued at the activity prices from cca.price-calc) + overheads (costing sheet). In IDES you can study a working setup first: plant 1000, costing variant PPC1, finished products such as P-100. S/4: same customising; the costing run app and the cost estimate are unchanged in substance.",
+  "steps": [
+    {
+      "id": "pcp.material",
+      "title": "Material master: accounting and costing views",
+      "tcode": "MM01",
+      "spro": "Logistics → Materials Management → Material Master → Material → Create",
+      "why": "For costing, the material needs the MRP views (procurement type E in-house / F external), Costing 1 (with quantity structure, origin group, overhead group, profit centre) and Accounting 1 (valuation class, price control S = standard price, V = moving average).",
+      "needs": [
+        "pca.create"
+      ],
+      "key_fields": "Material type (ROH, HALB, FERT), plant, valuation class, price control, standard/moving price, with qty structure, overhead group, procurement type",
+      "check_table": "MARA, MARC, MBEW",
+      "example": "Raw: steel sheet RM-STEEL, friction compound RM-FRIC (ROH, V). Semi: backing plate SF-PLATE (HALB, S). Finished: BP-100 brake pad set (FERT, S)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.bom",
+      "title": "Bill of materials",
+      "tcode": "CS01",
+      "spro": "Logistics → Production → Master Data → Bills of Material → Bill of Material → Material BOM → Create",
+      "why": "The quantity structure for materials: what goes into one unit (or base quantity) of the product. The cost estimate explodes it.",
+      "needs": [
+        "pcp.material"
+      ],
+      "key_fields": "Material, plant, BOM usage (1 production), base quantity, components, quantities, scrap %",
+      "check_table": "MAST, STKO, STPO",
+      "example": "BP-100 per 100 sets: 400 SF-PLATE, 18 kg RM-FRIC, packing PK-BOX 100",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.work-centre",
+      "title": "Work centre with costing data",
+      "tcode": "CR01",
+      "spro": "Logistics → Production → Master Data → Work Centers → Work Center → Create",
+      "why": "The link from PP to CO: on the Costing tab the work centre points to a cost centre and to activity types for each standard value (setup, machine, labour), with formulas.",
+      "needs": [
+        "cca.activity-types"
+      ],
+      "key_fields": "Plant, work centre, category, standard value key, cost centre, activity types per standard value, formula keys",
+      "check_table": "CRHD, CRCO",
+      "example": "WC-PRESS1 → cost centre FA01-PRESS: setup → SET, machine → MCH, labour → LAB",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.routing",
+      "title": "Routing",
+      "tcode": "CA01",
+      "spro": "Logistics → Production → Master Data → Routings → Routings → Standard Routings → Create",
+      "why": "The quantity structure for activities: operations, work centres and standard values (time per base quantity). The cost estimate multiplies these by the activity prices.",
+      "needs": [
+        "pcp.work-centre",
+        "pcp.material"
+      ],
+      "key_fields": "Material, plant, operations, work centre, base quantity, setup/machine/labour time",
+      "check_table": "PLKO, PLPO, MAPL",
+      "example": "BP-100: 10 pressing (WC-PRESS1, 0.5 h setup, 2 MCH per 100), 20 moulding, 30 grinding, 40 assembly & pack",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.costing-sheet",
+      "title": "Overhead costing sheet",
+      "tcode": "KZS2",
+      "spro": "Controlling → Product Cost Controlling → Product Cost Planning → Basic Settings for Material Costing → Overhead → Define Costing Sheets",
+      "why": "Adds overheads to cost estimates and later to production orders: a base (cost element group, KZB2), a rate (percentage KZZ2 or quantity-based) and a credit to a cost centre (KZE2) using a cat-41 cost element.",
+      "needs": [
+        "co.ce-groups",
+        "co.secondary-ce",
+        "cca.create"
+      ],
+      "key_fields": "Costing sheet rows: base, overhead rate, credit key; overhead type, dependency (plant, overhead group)",
+      "check_table": "T683, T683S",
+      "example": "FMA-COS: material overhead 5% on FMA-MATL, credit FA01-STORE; production overhead 12% on FMA-CONV, credit FA01-ADMIN",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.ccs",
+      "title": "Cost component structure",
+      "tcode": "OKTZ",
+      "spro": "Controlling → Product Cost Controlling → Product Cost Planning → Basic Settings for Material Costing → Define Cost Component Structure",
+      "why": "Groups the cost estimate into components shown on the cost estimate and in the Material Ledger and CO-PA: raw material, purchased parts, labour, machine, overhead. Can be active only once per period, so design it carefully.",
+      "needs": [
+        "co.ce-groups"
+      ],
+      "key_fields": "Cost component structure, components, assignment of cost element intervals and origin groups, organisational units, active indicator",
+      "check_table": "TCKH1, TCKH2, TCKH4",
+      "example": "FM: 10 Raw material, 20 Semi-finished, 30 Labour, 40 Machine, 50 Setup, 60 Material overhead, 70 Production overhead",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.costing-type",
+      "title": "Costing type",
+      "tcode": "OKKI",
+      "spro": "Controlling → Product Cost Controlling → Product Cost Planning → Material Cost Estimate with Quantity Structure → Costing Variant: Components → Define Costing Types",
+      "why": "Says what the result can update: costing type 01 can update the standard price in the material master.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Costing type, price update (standard price, tax-based, commercial, other planned price)",
+      "check_table": "TCK02",
+      "example": "Use 01 (standard cost estimate for material)",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.valuation-variant",
+      "title": "Valuation variant",
+      "tcode": "OKK4",
+      "spro": "Controlling → Product Cost Controlling → Product Cost Planning → Material Cost Estimate with Quantity Structure → Costing Variant: Components → Define Valuation Variants",
+      "why": "The strategy for prices: materials (planned price 1, then moving average…), activities (plan price from KSPI), subcontracting, external processing, and which costing sheet supplies overheads.",
+      "needs": [
+        "pcp.costing-sheet",
+        "cca.price-calc"
+      ],
+      "key_fields": "Material valuation strategy sequence, activity price (plan price, version 0), overhead costing sheet",
+      "check_table": "TCK05",
+      "example": "FM1: planned price 1 → moving average; activity plan price; costing sheet FMA-COS",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.date-control",
+      "title": "Date control",
+      "tcode": "OKK6",
+      "spro": "Controlling → Product Cost Controlling → Product Cost Planning → Material Cost Estimate with Quantity Structure → Costing Variant: Components → Define Date Control",
+      "why": "Controls costing date from/to, quantity structure date and valuation date, and which can be changed when costing.",
+      "needs": [
+        "cobase.components"
+      ],
+      "key_fields": "Date control ID, default dates, changeable flags",
+      "check_table": "TCK07",
+      "example": "Valid from first day of next month",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.costing-variant",
+      "title": "Costing variant",
+      "tcode": "OKKN",
+      "spro": "Controlling → Product Cost Controlling → Product Cost Planning → Material Cost Estimate with Quantity Structure → Define Costing Variants",
+      "why": "Bundles costing type, valuation variant, date control, quantity structure control and transfer control. The standard cost estimate uses one (PPC1 in IDES); production orders use others (PP01 planned, PP03 actual).",
+      "needs": [
+        "pcp.costing-type",
+        "pcp.valuation-variant",
+        "pcp.date-control"
+      ],
+      "key_fields": "Costing variant, costing type, valuation variant, date control, quantity structure control, transfer control, cost component structure",
+      "check_table": "TCK03, TCK04",
+      "example": "FPC1 = standard cost estimate for FMA1, copied from PPC1",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.cost-estimate",
+      "title": "Create a material cost estimate",
+      "tcode": "CK11N / CK13N",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Product Cost Planning → Material Costing → Cost Estimate with Quantity Structure → Create",
+      "why": "Costs one material: explodes the BOM and routing, values them, adds overheads, and shows the result by cost component and in an itemisation. CK13N displays it. Read the costing log: missing prices or work centres show up there.",
+      "needs": [
+        "pcp.costing-variant",
+        "pcp.bom",
+        "pcp.routing",
+        "pcp.ccs"
+      ],
+      "key_fields": "Material, plant, costing variant, costing version, costing lot size, dates",
+      "check_table": "KEKO, KEPH, CKIS",
+      "example": "BP-100: ₹82,400 per 100 sets = material ₹51,000 + labour ₹9,800 + machine ₹13,200 + overheads ₹8,400",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.costing-run",
+      "title": "Costing run",
+      "tcode": "CK40N",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Product Cost Planning → Material Costing → Costing Run → Edit Costing Run",
+      "why": "Costs all materials of a plant in one go at period or year start: selection, BOM explosion, costing, analysis, marking, release. This is the annual standard-setting exercise.",
+      "needs": [
+        "pcp.costing-variant"
+      ],
+      "key_fields": "Costing run, date, costing variant, plant selection, each step's parameters and logs",
+      "check_table": "KEKO",
+      "example": "FY 2027 standards for all FERT and HALB in FA01",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    },
+    {
+      "id": "pcp.mark-release",
+      "title": "Mark and release the standard price",
+      "tcode": "CK24",
+      "spro": "Accounting → Controlling → Product Cost Controlling → Product Cost Planning → Material Costing → Price Update",
+      "why": "Marking writes the estimate as the future standard price; releasing makes it the current standard price in the material master (MBEW-STPRS) and revalues stock. Marking must be allowed per company code and period first (button 'Marking allowance').",
+      "needs": [
+        "pcp.cost-estimate"
+      ],
+      "key_fields": "Posting period, company code/plant, marking allowance with costing variant and version, test run",
+      "check_table": "MBEW (STPRS, ZKPRS)",
+      "example": "Release BP-100 standard ₹824 per set from April 2027; revaluation posts to the price difference account",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced (manufacturing)",
+      "advanced": true
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "id": "cur",
+  "title": "Currencies, ledgers & accounting principles",
+  "area": "FI",
+  "summary": "Exchange rate types, translation ratios and rates; parallel currencies; accounting principles and the leading, non-leading and extension ledgers.",
+  "notes": "Ledger steps here are New GL in ECC. In S/4HANA the same ideas apply with the leading ledger 0L and further ledgers for other accounting principles.",
+  "steps": [
+    {
+      "id": "cur.rate-types",
+      "title": "Check exchange rate types",
+      "tcode": "OB07",
+      "spro": "SAP NetWeaver → General Settings → Currencies → Check Exchange Rate Types",
+      "why": "M (average rate) is the standard type for postings; B (bank buying) and G (bank selling) can be used for valuation. Other types for budget or translation.",
+      "needs": [],
+      "key_fields": "Exchange rate type, usable in, reference currency, inversion allowed",
+      "check_table": "TCURV",
+      "example": "Use M for daily postings; EURX for euro rates.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Currency configurations",
+      "advanced": false
+    },
+    {
+      "id": "cur.rate-type-doc",
+      "title": "Maintain exchange rate type in document type",
+      "tcode": "OBA7",
+      "spro": "Financial Accounting Global Settings → Document → Document Types → Define Document Types for Entry View",
+      "why": "A document type can carry its own exchange rate type (e.g. B for vendor payments) instead of M.",
+      "needs": [
+        "gl.doc-types",
+        "cur.rate-types"
+      ],
+      "key_fields": "Document type, exchange rate type",
+      "check_table": "T003-KURST",
+      "example": "KZ vendor payment → B in FMD1 (AED / USD).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Currency configurations",
+      "advanced": false
+    },
+    {
+      "id": "cur.ratios",
+      "title": "Define translation ratios for currency translation",
+      "tcode": "OBBS",
+      "spro": "SAP NetWeaver → General Settings → Currencies → Define Translation Ratios for Currency Translation",
+      "why": "The ratio for a currency pair (e.g. 1 USD = x INR, or 100 JPY = x INR) per rate type; needed before rates can be entered.",
+      "needs": [
+        "cur.rate-types"
+      ],
+      "key_fields": "Rate type, from / to currency, valid from, ratio from / to",
+      "check_table": "TCURF",
+      "example": "M / USD / INR: 1:1; M / JPY / INR: 100:1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Currency configurations",
+      "advanced": false
+    },
+    {
+      "id": "cur.rates",
+      "title": "Enter exchange rates",
+      "tcode": "OB08",
+      "spro": "Financial Accounting (New) → … General Settings → Currencies → Enter Exchange Rates",
+      "why": "Needed for any foreign currency posting: FMA1 exports in USD, FMD1 in AED with INR as group currency. Type M is the standard average rate.",
+      "needs": [
+        "cur.ratios"
+      ],
+      "key_fields": "Exchange rate type (M, B, G), from/to currency, valid from, rate",
+      "check_table": "TCURR",
+      "example": "M, USD→INR 84.50 from 01.04.2027; AED→INR 23.00",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Currency configurations",
+      "advanced": false
+    },
+    {
+      "id": "cur.rates-usd-eur",
+      "title": "Enter exchange rates (USD to EUR)",
+      "tcode": "OB08",
+      "spro": "SAP NetWeaver → General Settings → Currencies → Enter Exchange Rates",
+      "why": "Rates between two foreign currencies are needed when a parallel currency (e.g. group currency USD) differs from the transaction currency (EUR).",
+      "needs": [
+        "cur.ratios"
+      ],
+      "key_fields": "Rate type, valid from, USD, EUR, rate",
+      "check_table": "TCURR",
+      "example": "M / 01.12.2026 / USD → EUR 0.92.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Parallel currencies",
+      "advanced": false
+    },
+    {
+      "id": "cur.ledger-currencies",
+      "title": "Define settings for ledgers and currency types",
+      "tcode": "",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Ledgers → Fiscal Year and Posting Periods → Define Settings for Ledgers and Currency Types",
+      "why": "Ties ledger 0L to each company code with its fiscal year variant, posting period variant and currencies (local currency 10, group currency 30 if used).",
+      "needs": [
+        "cur.ledgers",
+        "es.assign-ppv"
+      ],
+      "key_fields": "Company code, ledger, fiscal year variant, posting period variant, currency types",
+      "check_table": "T882G",
+      "example": "FMH1/0L: V3, FMPV, INR. FMD1/0L: K4, FMPD, AED with group currency INR",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Parallel currencies",
+      "advanced": false
+    },
+    {
+      "id": "cur.principles",
+      "title": "Accounting principles",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Financial Accounting Global Settings (New) → Ledgers → Parallel Accounting → Define Accounting Principles",
+      "why": "An accounting principle (IFRS, local GAAP / Ind AS, IAS) is assigned to a ledger group so postings can be made for one standard only (e.g. a provision only under IFRS).",
+      "needs": [],
+      "key_fields": "Accounting principle, description, ledger group assignment",
+      "check_table": "TACC_PRINCIPLE (check)",
+      "example": "IND-AS → 0L, IFRS → N1 (for a foreign parent).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Accounting principles & ledgers",
+      "advanced": false
+    },
+    {
+      "id": "cur.ledgers",
+      "title": "Ledgers: leading, non-leading and extension",
+      "tcode": "",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Ledgers → Ledger → Define Ledgers for General Ledger Accounting",
+      "why": "New GL can keep several ledgers. The leading ledger 0L follows the main accounting principle (Ind AS / Companies Act) and is the one CO and most reports use. Non-leading ledgers serve other principles, such as IFRS for a foreign parent.",
+      "needs": [
+        "es.assign-fyv"
+      ],
+      "key_fields": "Ledger 0L (leading), totals table FAGLFLEXT, non-leading ledgers (e.g. L1)",
+      "check_table": "T881, FAGL_TLDGRP",
+      "example": "0L leading for all five companies; L1 IFRS ledger only if you practise parallel accounting",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Accounting principles & ledgers",
+      "advanced": false
+    },
+    {
+      "id": "cur.scenarios",
+      "title": "Assign scenarios to the ledger",
+      "tcode": "",
+      "spro": "Financial Accounting (New) → General Ledger Accounting (New) → Ledgers → Ledger → Assign Scenarios and Customer Fields to Ledgers",
+      "why": "Scenarios decide which extra fields New GL updates: profit centre, segment, business area, cost centre, cost of sales (functional area), preparation for consolidation (trading partner). Without the profit centre scenario, no profit centre balance sheet.",
+      "needs": [
+        "cur.ledgers"
+      ],
+      "key_fields": "FIN_CCA, FIN_CONS, FIN_GSBER, FIN_PCA, FIN_SEGM, FIN_UKV",
+      "check_table": "FAGL_TLDGRP_MAP (check)",
+      "example": "0L: all six scenarios",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Advanced",
+      "advanced": true
+    }
+  ]
+}

@@ -1,0 +1,373 @@
+{
+  "id": "ar",
+  "title": "Accounts receivable",
+  "area": "FI",
+  "summary": "Customer account groups and number ranges, reconciliation and revenue accounts, customer master, invoices, incoming payments, customer advances and dunning.",
+  "notes": "Customers are a sub-ledger; the reconciliation account carries their total in the GL. Customer tolerances use the same OBA3 as vendors (see AP).",
+  "steps": [
+    {
+      "id": "ar.acct-groups",
+      "title": "Define account groups with screen layout (customers)",
+      "tcode": "OBD2",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Customer Accounts → Master Data → Preparations for Creating Customer Master Data → Define Account Groups with Screen Layout (Customers)",
+      "why": "Controls the customer number range, one-time customers and the field status in FD01 / XD01 (general, company code, sales data).",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Account group, description, one-time flag, field status per data area",
+      "check_table": "T077D (texts T077X)",
+      "example": "FMH1: RETL Retail (walk-in vehicle and service customers), CORP Corporate / fleet, INSU Insurance companies, ONEC One-time.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Configuration",
+      "advanced": false
+    },
+    {
+      "id": "ar.number-ranges",
+      "title": "Create number ranges for customer accounts",
+      "tcode": "XDN1",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Customer Accounts → Master Data → Preparations for Creating Customer Master Data → Create Number Ranges for Customer Accounts",
+      "why": "Client-wide number ranges for customers, internal or external.",
+      "needs": [],
+      "key_fields": "Number range key, from – to, external flag",
+      "check_table": "NRIV (object DEBITOR)",
+      "example": "FMH1: 01 = 300000–399999 internal (retail), 02 = 400000–499999 internal (corporate, insurance).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Configuration",
+      "advanced": false
+    },
+    {
+      "id": "ar.assign-nr",
+      "title": "Assign number ranges to customer account groups",
+      "tcode": "OBAR",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Customer Accounts → Master Data → Preparations for Creating Customer Master Data → Assign Number Ranges to Customer Account Groups",
+      "why": "Links each customer account group to its number range.",
+      "needs": [
+        "ar.acct-groups",
+        "ar.number-ranges"
+      ],
+      "key_fields": "Account group, number range",
+      "check_table": "T077D-NUMKR",
+      "example": "RETL → 01, CORP and INSU → 02.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Configuration",
+      "advanced": false
+    },
+    {
+      "id": "ar.doc-types",
+      "title": "Define document types and number ranges (AR)",
+      "tcode": "OBA7 / FBN1",
+      "spro": "Financial Accounting Global Settings → Document → Document Types / Document Number Ranges",
+      "why": "Customer documents: DR invoice, DG credit memo, DZ payment, DA customer document, each with a number range; account type D allowed.",
+      "needs": [
+        "gl.doc-types",
+        "gl.number-ranges"
+      ],
+      "key_fields": "DR, DG, DZ, DA; number range per fiscal year",
+      "check_table": "T003, NRIV",
+      "example": "FMH1: DR → 18, DZ → 14 for 2026.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Configuration",
+      "advanced": false
+    },
+    {
+      "id": "ar.recon-acct",
+      "title": "Create customer reconciliation account",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "Balance sheet account with \"Reconciliation account for account type D\". All customer postings update it; no direct postings.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Balance sheet, group ASST, recon type D, sort key 031 (customer number)",
+      "check_table": "SKB1-MITKZ = D",
+      "example": "FMH1: 210000 Sundry debtors – retail, 210100 Sundry debtors – corporate, 210200 Insurance receivables.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "ar.revenue-acct",
+      "title": "Create sales revenue account",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "P&L income account for sales; in ECC also a revenue cost element (category 11) if CO-PA or profit centres need it.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "P&L statement account, group INCM, tax category +",
+      "check_table": "SKB1",
+      "example": "FMH1: 800010 Vehicle sales, 800020 Spare parts sales, 800030 Service labour.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "ar.customer",
+      "title": "Create customer master",
+      "tcode": "FD01 (XD01 with sales data)",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Master Records → Create",
+      "why": "General data (name, address, GSTIN, PAN), company code data (reconciliation account, payment terms, dunning) and bank details. FD01 is accounting only; XD01 adds sales area data.",
+      "needs": [
+        "ar.assign-nr",
+        "ar.recon-acct"
+      ],
+      "key_fields": "Customer, company code, account group; address, tax numbers; recon account, sort key, payment terms, dunning procedure",
+      "check_table": "KNA1 (general), KNB1 (company code), KNBK (bank), KNVV (sales area)",
+      "example": "FMH1: 400001 Sky Cabs Pvt Ltd (fleet), recon 210100, terms FM30.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data",
+      "advanced": false
+    },
+    {
+      "id": "ar.invoice",
+      "title": "Post customer invoice",
+      "tcode": "FB70 / F-22",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Document Entry → Invoice",
+      "why": "Debits the customer (and the reconciliation account), credits revenue and output tax. F-22 uses posting keys 01 (customer debit) and 50 (GL credit).",
+      "needs": [
+        "ar.customer",
+        "ar.doc-types"
+      ],
+      "key_fields": "Customer, invoice date, amount, revenue account, tax code, profit centre",
+      "check_table": "BSID (open item), BKPF / BSEG",
+      "example": "FMH1: FB70 to 400001, ₹1,18,000 service labour incl. 18% GST.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data",
+      "advanced": false
+    },
+    {
+      "id": "ar.line-items",
+      "title": "Display customer line item report",
+      "tcode": "FBL5N",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Account → Display/Change Line Items",
+      "why": "Open, cleared or all items for customers: the everyday receivables report and the basis for ageing.",
+      "needs": [
+        "ar.invoice"
+      ],
+      "key_fields": "Customer, company code, open / cleared / all, key date, special GL, layout",
+      "check_table": "BSID (open), BSAD (cleared)",
+      "example": "FBL5N for 400001, open items.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data",
+      "advanced": false
+    },
+    {
+      "id": "ar.period",
+      "title": "Display customer period-wise report",
+      "tcode": "FD10N",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Account → Display Balances",
+      "why": "Customer balance per period with drill-down; special GL (advances) separately.",
+      "needs": [
+        "ar.invoice"
+      ],
+      "key_fields": "Customer, company code, fiscal year",
+      "check_table": "KNC1, KNC3",
+      "example": "FD10N for 400001, 2026.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data",
+      "advanced": false
+    },
+    {
+      "id": "ar.payment",
+      "title": "Post customer incoming payment",
+      "tcode": "F-28",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Document Entry → Incoming Payment",
+      "why": "Receives money into the bank and clears the customer's open invoices; partial payments and residual items handled with tolerances (OBA3).",
+      "needs": [
+        "ar.invoice"
+      ],
+      "key_fields": "Posting date, bank account, amount, customer, items to clear",
+      "check_table": "BSAD (cleared), AUGBL",
+      "example": "Receive ₹1,18,000 from 400001 into 220010 and clear the invoice.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Transaction data",
+      "advanced": false
+    },
+    {
+      "id": "ar.adv-recon",
+      "title": "Create customer advance reconciliation account",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "Advances received from customers are a liability, so they need a separate reconciliation account (type D) used by special GL indicator A.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Balance sheet, group LIAB, recon type D",
+      "check_table": "SKB1-MITKZ = D",
+      "example": "FMH1: 140700 Advances from customers (vehicle booking amounts).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Customer advance",
+      "advanced": false
+    },
+    {
+      "id": "ar.adv-assign",
+      "title": "Assign advance and normal reconciliation accounts",
+      "tcode": "OBXR",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Down Payment Received → Define Reconciliation Accounts for Customer Down Payments",
+      "why": "For special GL indicator A on customers, the replacement reconciliation account.",
+      "needs": [
+        "ar.recon-acct",
+        "ar.adv-recon"
+      ],
+      "key_fields": "Chart of accounts, account type D, special GL indicator, recon account → special GL account",
+      "check_table": "T074",
+      "example": "FMCA: D / A: 210000 → 140700.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Customer advance",
+      "advanced": false
+    },
+    {
+      "id": "ar.adv-post",
+      "title": "Post customer advance payment",
+      "tcode": "F-29",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Document Entry → Down Payment → Down Payment",
+      "why": "Dr bank, Cr customer with special GL A (posts to 140700). Dealership: the vehicle booking amount.",
+      "needs": [
+        "ar.adv-assign",
+        "ar.customer"
+      ],
+      "key_fields": "Customer, special GL indicator A, bank, amount",
+      "check_table": "BSID (UMSKZ = A)",
+      "example": "Booking amount ₹50,000 from retail customer 300001.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Customer advance",
+      "advanced": false
+    },
+    {
+      "id": "ar.adv-invoice",
+      "title": "Post customer invoice (against advance)",
+      "tcode": "FB70",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Document Entry → Invoice",
+      "why": "A normal invoice; SAP warns that a down payment exists.",
+      "needs": [
+        "ar.adv-post"
+      ],
+      "key_fields": "As FB70",
+      "check_table": "BSID",
+      "example": "Invoice ₹8,00,000 vehicle sale to 300001.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Customer advance",
+      "advanced": false
+    },
+    {
+      "id": "ar.adv-clear",
+      "title": "Clear customer (advance against invoice)",
+      "tcode": "F-32 (F-39 for down payment clearing)",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Account → Clear",
+      "why": "Transfer the advance to the invoice (F-39), then clear the invoice with the advance and the balance received. F-32 also works.",
+      "needs": [
+        "ar.adv-invoice"
+      ],
+      "key_fields": "Customer, open items, clearing date",
+      "check_table": "BSAD",
+      "example": "Clear 8,00,000 invoice with 50,000 advance and 7,50,000 received.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Customer advance",
+      "advanced": false
+    },
+    {
+      "id": "ar.dunning-area",
+      "title": "Define dunning area",
+      "tcode": "OB61",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Dunning → Basic Settings for Dunning → Define Dunning Areas",
+      "why": "Optional split of dunning within a company code (e.g. by branch or business area), each with its own letters and responsible person.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Company code, dunning area, text",
+      "check_table": "T047M",
+      "example": "FMH1: HY Hyderabad branches, WG Warangal.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Dunning",
+      "advanced": false
+    },
+    {
+      "id": "ar.dunning-proc",
+      "title": "Define dunning procedure",
+      "tcode": "FBMP",
+      "spro": "Financial Accounting (New) → Accounts Receivable and Accounts Payable → Business Transactions → Dunning → Dunning Procedure → Define Dunning Procedures",
+      "why": "Dunning interval, number of levels, days in arrears per level, minimum amounts, charges and the letter form per level.",
+      "needs": [],
+      "key_fields": "Procedure (4 chars), dunning interval in days, number of levels, days in arrears, line item grace periods, charges, minimum amounts, forms",
+      "check_table": "T047A, T047B (levels), T047C (charges), T047E (forms)",
+      "example": "FMH1: FM01, interval 7 days, 4 levels at 7 / 21 / 35 / 60 days overdue.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Dunning",
+      "advanced": false
+    },
+    {
+      "id": "ar.dunning-customer",
+      "title": "Update customer master with dunning information",
+      "tcode": "FD02",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Master Records → Change → Company code data → Correspondence",
+      "why": "Only customers with a dunning procedure in the company code data are dunned.",
+      "needs": [
+        "ar.dunning-proc",
+        "ar.customer"
+      ],
+      "key_fields": "Dunning procedure, dunning area, dunning block, dunning clerk",
+      "check_table": "KNB5",
+      "example": "Customer 400001: procedure FM01.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Dunning",
+      "advanced": false
+    },
+    {
+      "id": "ar.dunning-run",
+      "title": "Dunning run",
+      "tcode": "F150",
+      "spro": "Accounting → Financial Accounting → Accounts Receivable → Periodic Processing → Dunning",
+      "why": "Run date + identification; parameters; dunning proposal (review, block items); print letters. Dunning level is updated in the customer and items.",
+      "needs": [
+        "ar.dunning-customer",
+        "ar.invoice"
+      ],
+      "key_fields": "Run date, identification, dunning date, documents posted up to, company code, customer range",
+      "check_table": "MHNK (header), MHND (items)",
+      "example": "Run F150 for FMH1 at month end; customer 400001 gets a level 1 letter.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Dunning",
+      "advanced": false
+    }
+  ]
+}

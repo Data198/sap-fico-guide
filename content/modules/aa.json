@@ -1,0 +1,553 @@
+{
+  "id": "aa",
+  "title": "Asset accounting",
+  "area": "FI",
+  "summary": "Chart of depreciation, asset classes, account determination, depreciation keys and posting rules; asset master data; acquisition, depreciation run, sale and transfer.",
+  "notes": "Work through the four levels in order. Level 2 (technical clearing account), ACSET and FAA_CMP belong to new asset accounting, mandatory in S/4HANA; in ECC new asset accounting needs EA-FIN activated, otherwise classic asset accounting skips these steps.",
+  "steps": [
+    {
+      "id": "aa.cod",
+      "title": "Chart of depreciation",
+      "tcode": "EC08",
+      "spro": "Financial Accounting (New) → Asset Accounting → Organizational Structures → Copy Reference Chart of Depreciation/Depreciation Areas",
+      "why": "Copy the country reference chart (1IN for India) and keep only the depreciation areas you need: 01 book depreciation (Companies Act), 15 income tax, 32 / 33 for CO and group.",
+      "needs": [],
+      "key_fields": "Chart of depreciation (4 chars), description, depreciation areas",
+      "check_table": "T096 (charts), T093 (areas)",
+      "example": "FMIN copied from 1IN; areas 01 book, 15 income tax.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 1",
+      "advanced": false
+    },
+    {
+      "id": "aa.input-tax",
+      "title": "Assign input tax indicator for non-taxable acquisitions",
+      "tcode": "OBCL",
+      "spro": "Financial Accounting (New) → Asset Accounting → Organizational Structures → Assign Input Tax Indicator for Non-Taxable Acquisitions",
+      "why": "Default tax codes used when an asset acquisition has no tax (e.g. transfers), per company code.",
+      "needs": [
+        "tax.codes"
+      ],
+      "key_fields": "Company code, input tax code, output tax code",
+      "check_table": "T001 (check)",
+      "example": "FMH1: V0 / A0.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 1",
+      "advanced": false
+    },
+    {
+      "id": "aa.cod-cc",
+      "title": "Assign chart of depreciation to company code",
+      "tcode": "OAOB",
+      "spro": "Financial Accounting (New) → Asset Accounting → Organizational Structures → Assign Chart of Depreciation to Company Code",
+      "why": "Each company code uses one chart of depreciation.",
+      "needs": [
+        "aa.cod",
+        "es.company-code"
+      ],
+      "key_fields": "Company code, chart of depreciation",
+      "check_table": "T093C",
+      "example": "FMH1 → FMIN.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 1",
+      "advanced": false
+    },
+    {
+      "id": "aa.acct-det",
+      "title": "Specify account determination",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Asset Accounting → Organizational Structures → Asset Classes → Specify Account Determination",
+      "why": "Account determination keys group asset classes that post to the same GL accounts (one per asset type: buildings, plant, vehicles, furniture).",
+      "needs": [],
+      "key_fields": "Account determination key, description",
+      "check_table": "T095A",
+      "example": "10000 Buildings, 20000 Plant & machinery, 30000 Vehicles, 40000 Furniture.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 1",
+      "advanced": false
+    },
+    {
+      "id": "aa.screen-rules",
+      "title": "Create screen layout rules",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Asset Accounting → Organizational Structures → Asset Classes → Create Screen Layout Rules",
+      "why": "A screen layout rule controls which asset master fields are required, optional or suppressed for the classes that use it.",
+      "needs": [],
+      "key_fields": "Screen layout rule (4 chars), description",
+      "check_table": "T082AVIEWB (check)",
+      "example": "1000 Buildings, 3000 Vehicles.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 1",
+      "advanced": false
+    },
+    {
+      "id": "aa.number-range",
+      "title": "Define number range interval",
+      "tcode": "AS08",
+      "spro": "Financial Accounting (New) → Asset Accounting → Organizational Structures → Asset Classes → Define Number Range Interval",
+      "why": "Asset numbers per company code, internal or external.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Company code, number range, interval, external flag",
+      "check_table": "NRIV (object ANLAGENNR)",
+      "example": "FMH1: 01 = 1000–1999 buildings, 03 = 3000–3999 vehicles.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 1",
+      "advanced": false
+    },
+    {
+      "id": "aa.classes",
+      "title": "Define asset classes",
+      "tcode": "OAOA",
+      "spro": "Financial Accounting (New) → Asset Accounting → Organizational Structures → Asset Classes → Define Asset Classes",
+      "why": "The asset class is the main way to classify assets: it brings the account determination key, screen layout rule, number range and default depreciation settings into every asset of the class.",
+      "needs": [
+        "aa.acct-det",
+        "aa.screen-rules",
+        "aa.number-range"
+      ],
+      "key_fields": "Asset class (8 chars), account determination, screen layout rule, number range, asset under construction flag",
+      "check_table": "ANKA",
+      "example": "FMH1: 1000 Buildings, 2000 Plant & machinery (workshop equipment), 3000 Vehicles (demo cars, service vans), 4000 Furniture, 9000 AUC.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 1",
+      "advanced": false
+    },
+    {
+      "id": "aa.gl-accounts",
+      "title": "Create GL accounts for asset postings",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "Per account determination key: asset balance sheet account (recon type A), accumulated depreciation, depreciation expense, gain and loss on sale, clearing for sale.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Recon type A for asset accounts; P&L accounts with cost elements",
+      "check_table": "SKB1-MITKZ = A",
+      "example": "FMH1 vehicles: 153000 Vehicles (recon A), 153900 Acc. dep. vehicles, 460300 Depreciation – vehicles, 810900 Profit on sale of assets, 460900 Loss on sale of assets.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 2",
+      "advanced": false
+    },
+    {
+      "id": "aa.assign-gl",
+      "title": "Assign GL accounts",
+      "tcode": "AO90",
+      "spro": "Financial Accounting (New) → Asset Accounting → Integration with General Ledger Accounting → Assign G/L Accounts",
+      "why": "For each chart of depreciation, account determination key and depreciation area: balance sheet accounts (acquisition, accumulated depreciation) and depreciation / gain / loss accounts.",
+      "needs": [
+        "aa.gl-accounts",
+        "aa.acct-det",
+        "aa.cod"
+      ],
+      "key_fields": "Chart of depreciation, account determination, depreciation area, acquisition account, acc. dep. account, depreciation expense, gain / loss accounts",
+      "check_table": "T095 (balance sheet accounts), T095B (depreciation accounts)",
+      "example": "FMIN / 30000 / 01: 153000, 153900, 460300.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 2",
+      "advanced": false
+    },
+    {
+      "id": "aa.tech-clearing",
+      "title": "Define technical clearing account for integrated asset acquisition",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Asset Accounting → Integration with General Ledger Accounting → Technical Clearing Account for Integrated Asset Acquisition → Define Technical Clearing Account",
+      "why": "New asset accounting splits an integrated acquisition (F-90 / MIRO) into an operational document and a valuation document per depreciation area; the technical clearing account balances them and is always zero.",
+      "needs": [
+        "aa.gl-accounts"
+      ],
+      "key_fields": "Chart of accounts, technical clearing account",
+      "check_table": "T095 (check)",
+      "example": "FMCA: 159999 Technical clearing – asset acquisition.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 2",
+      "advanced": false
+    },
+    {
+      "id": "aa.dep-doc-type",
+      "title": "Specify document type for posting of depreciation",
+      "tcode": "AO71",
+      "spro": "Financial Accounting (New) → Asset Accounting → Integration with General Ledger Accounting → Post Depreciation to General Ledger → Specify Document Type for Posting of Depreciation",
+      "why": "Depreciation run documents use document type AF (needs its own number range, external in ECC).",
+      "needs": [
+        "aa.cod-cc"
+      ],
+      "key_fields": "Company code, document type AF",
+      "check_table": "T093? (check)",
+      "example": "FMH1: AF.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 3",
+      "advanced": false
+    },
+    {
+      "id": "aa.posting-rules",
+      "title": "Specify intervals and posting rules",
+      "tcode": "OAYR",
+      "spro": "Financial Accounting (New) → Asset Accounting → Integration with General Ledger Accounting → Post Depreciation to General Ledger → Specify Intervals and Posting Rules",
+      "why": "How often depreciation posts to the GL (monthly, quarterly) per depreciation area.",
+      "needs": [
+        "aa.cod-cc"
+      ],
+      "key_fields": "Company code, depreciation area, posting interval (monthly), period-end flags",
+      "check_table": "T093D",
+      "example": "FMH1 area 01: monthly.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 3",
+      "advanced": false
+    },
+    {
+      "id": "aa.rounding",
+      "title": "Specify rounding of net book value and / or depreciation",
+      "tcode": "OAYO",
+      "spro": "Financial Accounting (New) → Asset Accounting → Depreciation → Valuation Methods → Further Settings → Specify Rounding of Net Book Value and/or Depreciation",
+      "why": "Whether amounts are rounded arithmetically or up / down, per company code and depreciation area.",
+      "needs": [
+        "aa.cod-cc"
+      ],
+      "key_fields": "Company code, depreciation area, rounding: arithmetic / up / down",
+      "check_table": "T093? (check)",
+      "example": "FMH1: arithmetic.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 3",
+      "advanced": false
+    },
+    {
+      "id": "aa.screen-master",
+      "title": "Define screen layout for asset master data",
+      "tcode": "SPRO",
+      "spro": "Financial Accounting (New) → Asset Accounting → Master Data → Screen Layout → Define Screen Layout for Asset Master Data",
+      "why": "For each screen layout rule, the field groups (general data, time-dependent, allocations, origin) as required, optional or suppressed, and maintenance level (class, main asset, sub-number).",
+      "needs": [
+        "aa.screen-rules"
+      ],
+      "key_fields": "Screen layout rule, field group, required / optional / suppressed, maintenance level",
+      "check_table": "T082G (check)",
+      "example": "Rule 3000 Vehicles: registration number (in inventory number field) required.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 3",
+      "advanced": false
+    },
+    {
+      "id": "aa.screen-dep",
+      "title": "Define screen layout for asset depreciation areas",
+      "tcode": "AO21",
+      "spro": "Financial Accounting (New) → Asset Accounting → Master Data → Screen Layout → Define Screen Layout for Asset Depreciation Areas",
+      "why": "Field control for the depreciation areas tab (depreciation key, useful life, start date).",
+      "needs": [],
+      "key_fields": "Layout, field, required / optional / suppressed",
+      "check_table": "T082AFAB? (check)",
+      "example": "Useful life required.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 3",
+      "advanced": false
+    },
+    {
+      "id": "aa.dep-key",
+      "title": "Maintain depreciation key",
+      "tcode": "AFAMA",
+      "spro": "Financial Accounting (New) → Asset Accounting → Depreciation → Valuation Methods → Depreciation Key → Maintain Depreciation Key",
+      "why": "The depreciation key combines calculation methods: straight line or written down value, rates, start of depreciation, multi-shift. India uses keys from the reference chart (e.g. for Companies Act WDV / SLM, IT Act block depreciation).",
+      "needs": [
+        "aa.cod"
+      ],
+      "key_fields": "Depreciation key, base method, declining balance method, period control, max amount",
+      "check_table": "T090NA (keys), T090NS (methods)",
+      "example": "FMIN: SLM1 straight line over useful life (book), IN15 IT Act WDV 15% (vehicles).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 4",
+      "advanced": false
+    },
+    {
+      "id": "aa.class-dep-areas",
+      "title": "Determine depreciation areas in the asset class",
+      "tcode": "OAYZ",
+      "spro": "Financial Accounting (New) → Asset Accounting → Valuation → Determine Depreciation Areas in the Asset Class",
+      "why": "Per asset class and chart of depreciation: which areas are active, and default depreciation key and useful life.",
+      "needs": [
+        "aa.classes",
+        "aa.dep-key"
+      ],
+      "key_fields": "Asset class, chart of depreciation, area, deactivated flag, depreciation key, useful life",
+      "check_table": "ANKB",
+      "example": "Class 3000 in FMIN: area 01 SLM1 8 years, area 15 IN15.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 4",
+      "advanced": false
+    },
+    {
+      "id": "aa.acct-assign-types",
+      "title": "Specify account assignment types for account assignment objects",
+      "tcode": "ACSET",
+      "spro": "Financial Accounting (New) → Asset Accounting → Integration with General Ledger Accounting → Additional Account Assignment Objects → Specify Account Assignment Types for Account Assignment Objects",
+      "why": "Activates CO objects (cost centre, internal order) on asset transactions, e.g. cost centre on depreciation postings, so depreciation reaches the right cost centre.",
+      "needs": [
+        "aa.classes"
+      ],
+      "key_fields": "Transaction type / account assignment type (APC, depreciation), account assignment object, active",
+      "check_table": "TABWA? (check)",
+      "example": "Cost centre active for depreciation (from the asset master).",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 4",
+      "advanced": false
+    },
+    {
+      "id": "aa.cc-settings",
+      "title": "Define settings for company code",
+      "tcode": "FAA_CMP",
+      "spro": "Financial Accounting (New) → Asset Accounting → Organizational Structures → Define Settings for Company Code (S/4HANA)",
+      "why": "S/4HANA only: one screen for the company code's asset settings (number assignment across company codes, fiscal year variant of areas, posting rules, rounding). In ECC these are the separate steps above.",
+      "needs": [
+        "aa.cod-cc"
+      ],
+      "key_fields": "Company code, chart of depreciation, settings per area",
+      "check_table": "FAAC_CMP? (check)",
+      "example": "S/4 only; skip in ECC.",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "Level 4",
+      "advanced": false
+    },
+    {
+      "id": "aa.master",
+      "title": "Create asset master",
+      "tcode": "AS01 / AS02 / AS03",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Asset → Create → Asset",
+      "why": "Asset class + company code; description, quantity, capitalisation date, cost centre, plant, depreciation areas (key and useful life defaulted from the class).",
+      "needs": [
+        "aa.class-dep-areas"
+      ],
+      "key_fields": "Asset class, company code, description, cost centre, useful life, depreciation key, capitalisation date",
+      "check_table": "ANLA (general), ANLZ (time-dependent), ANLB (depreciation terms)",
+      "example": "FMH1: 3000-0 Service van AP09 AB 1234, cost centre CC_WSHOP.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset master data",
+      "advanced": false
+    },
+    {
+      "id": "aa.sub-asset",
+      "title": "Create sub-asset",
+      "tcode": "AS11",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Asset → Create → Sub-Number → Asset",
+      "why": "A sub-number under a main asset for later additions (e.g. a body built on a vehicle) that need their own capitalisation date.",
+      "needs": [
+        "aa.master"
+      ],
+      "key_fields": "Main asset, sub-number",
+      "check_table": "ANLA (ANLN2)",
+      "example": "3000-1 Refrigerated body for the service van.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset master data",
+      "advanced": false
+    },
+    {
+      "id": "aa.purchase",
+      "title": "Post purchase of asset (acquisition with vendor)",
+      "tcode": "F-90",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Posting → Acquisition → External Acquisition → With Vendor",
+      "why": "Dr asset (posting key 70, transaction type 100), Cr vendor (31). With new asset accounting the valuation document posts per area through the technical clearing account.",
+      "needs": [
+        "aa.master",
+        "aa.assign-gl",
+        "ap.vendor"
+      ],
+      "key_fields": "Vendor, amount, asset, transaction type 100, tax code",
+      "check_table": "ANEP (asset line items), BKPF / BSEG",
+      "example": "Buy the service van for ₹12,00,000 from vendor 100001.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset transactions",
+      "advanced": false
+    },
+    {
+      "id": "aa.display",
+      "title": "Display asset master",
+      "tcode": "AS03",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Asset → Display → Asset",
+      "why": "Read-only view of the asset master.",
+      "needs": [
+        "aa.master"
+      ],
+      "key_fields": "Asset, company code",
+      "check_table": "ANLA, ANLZ, ANLB",
+      "example": "AS03 for 3000-0.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset transactions",
+      "advanced": false
+    },
+    {
+      "id": "aa.explorer",
+      "title": "Display asset explorer",
+      "tcode": "AW01N",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Asset → Asset Explorer",
+      "why": "Per asset and area: planned and posted values, depreciation, transactions, with drill-down to documents. The first place to check an asset.",
+      "needs": [
+        "aa.purchase"
+      ],
+      "key_fields": "Asset, company code, fiscal year, area",
+      "check_table": "ANLC (values), ANLP (posted depreciation)",
+      "example": "AW01N for 3000-0, area 01: planned depreciation for 2026.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset transactions",
+      "advanced": false
+    },
+    {
+      "id": "aa.reports",
+      "title": "Display asset reports",
+      "tcode": "AR01 / AR02 / AR03",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Information System → Reports on Asset Accounting",
+      "why": "AR01 asset balances, AR02 asset history sheet (opening, additions, retirements, transfers, depreciation, closing: the Schedule III fixed asset schedule), AR03 depreciation.",
+      "needs": [
+        "aa.purchase"
+      ],
+      "key_fields": "Company code, asset class, report date, depreciation area, sort version",
+      "check_table": "ANLA / ANLC / ANEP",
+      "example": "AR02 for FMH1 at 31.03.2027 = fixed asset schedule.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset transactions",
+      "advanced": false
+    },
+    {
+      "id": "aa.depreciation",
+      "title": "Run depreciation",
+      "tcode": "AFAB",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Periodic Processing → Depreciation Run → Execute",
+      "why": "Posts planned depreciation for the period to the GL (Dr depreciation expense with cost centre, Cr accumulated depreciation). Run as a test first, then in background.",
+      "needs": [
+        "aa.purchase",
+        "aa.posting-rules",
+        "aa.dep-doc-type"
+      ],
+      "key_fields": "Company code, fiscal year, posting period, reason (planned / repeat / restart), test run",
+      "check_table": "ANLP, TABA (run log)",
+      "example": "FMH1 period 9: AFAB test, then update run in background.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset transactions",
+      "advanced": false
+    },
+    {
+      "id": "aa.job",
+      "title": "Check background job status",
+      "tcode": "SM37",
+      "spro": "Tools → CCMS → Background Processing → Jobs Overview",
+      "why": "The update depreciation run runs as a background job; SM37 shows whether it finished and its log.",
+      "needs": [
+        "aa.depreciation"
+      ],
+      "key_fields": "Job name, user, status, date",
+      "check_table": "TBTCO (job header)",
+      "example": "Find the RAPOST2000 / AFAB job and open its spool.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset transactions",
+      "advanced": false
+    },
+    {
+      "id": "aa.sale-profit",
+      "title": "Sale of asset with profit",
+      "tcode": "F-92",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Posting → Retirement → Retirement With Revenue → With Customer",
+      "why": "Dr customer, Cr asset (transaction type 210) at sale price; SAP retires cost and accumulated depreciation and posts the gain to the gain account.",
+      "needs": [
+        "aa.depreciation",
+        "ar.customer"
+      ],
+      "key_fields": "Customer, amount, asset, transaction type 210, value date",
+      "check_table": "ANEP, BSEG",
+      "example": "Sell the van above net book value → profit.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset transactions",
+      "advanced": false
+    },
+    {
+      "id": "aa.sale-loss",
+      "title": "Sale of asset with loss",
+      "tcode": "F-92",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Posting → Retirement → Retirement With Revenue → With Customer",
+      "why": "Same as above, sold below net book value: the difference posts to the loss account.",
+      "needs": [
+        "aa.depreciation",
+        "ar.customer"
+      ],
+      "key_fields": "As F-92",
+      "check_table": "ANEP, BSEG",
+      "example": "Sell another asset below net book value → loss.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset transactions",
+      "advanced": false
+    },
+    {
+      "id": "aa.transfer",
+      "title": "Asset transfer",
+      "tcode": "ABUMN",
+      "spro": "Accounting → Financial Accounting → Fixed Assets → Posting → Transfer → Transfer within Company Code",
+      "why": "Moves an asset (or part) to another asset or class within the company code, e.g. to another branch's cost centre or a different class; values and accumulated depreciation move together.",
+      "needs": [
+        "aa.purchase"
+      ],
+      "key_fields": "Sending asset, receiving asset (existing or new), transfer date, amount / %",
+      "check_table": "ANEP (transaction types 300 / 310)",
+      "example": "Transfer a demo car from Vehicles to Stock-in-trade class.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Asset transactions",
+      "advanced": false
+    }
+  ]
+}

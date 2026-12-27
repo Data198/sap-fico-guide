@@ -1,0 +1,701 @@
+{
+  "id": "mm",
+  "title": "MM integration & P2P",
+  "area": "Integration",
+  "summary": "The MM organisation the FICO consultant depends on (plant, storage location, purchasing organisation, valuation), automatic account determination in OBYC, and the procure-to-pay cycle with its accounting entries.",
+  "notes": "Procure-to-pay: MM configuration, FI-MM integration, master data, purchase scenarios and reports. FICO owns the account determination (OBYC); the MM steps are here so the postings make sense.",
+  "steps": [
+    {
+      "id": "mm.p2p",
+      "title": "P2P cycle overview",
+      "tcode": "ME21N → MIGO → MIRO → F-53 / F110 → FF_5",
+      "spro": "",
+      "why": "Purchase order (no accounting entry) → goods receipt (Dr stock, Cr GR/IR) → invoice receipt (Dr GR/IR, Dr input tax, Cr vendor) → payment (Dr vendor, Cr bank) → bank reconciliation.",
+      "needs": [],
+      "key_fields": "PO, GR, IR, payment, BRS",
+      "check_table": "EKKO / EKPO (PO), MKPF / MSEG (material documents), RBKP / RSEG (invoices)",
+      "example": "FMH1: buy 10 brake pad sets from Shree Auto Parts.",
+      "optional": true,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P cycle overview",
+      "advanced": false
+    },
+    {
+      "id": "mm.plant",
+      "title": "Define plant",
+      "tcode": "OX10",
+      "spro": "Enterprise Structure → Definition → Logistics – General → Define, Copy, Delete, Check Plant",
+      "why": "The plant is where stock is held and valued (a factory, warehouse or dealership branch store).",
+      "needs": [],
+      "key_fields": "Plant (4 chars), name, address, country, region, factory calendar",
+      "check_table": "T001W",
+      "example": "FMH1: FH01 Somajiguda workshop store.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.division",
+      "title": "Define division",
+      "tcode": "OVXB",
+      "spro": "Enterprise Structure → Definition → Logistics – General → Define Division",
+      "why": "A product line used by SD and in the material master; also derives the business area.",
+      "needs": [],
+      "key_fields": "Division (2 chars), name",
+      "check_table": "TSPA",
+      "example": "FMH1: 01 Vehicles, 02 Spare parts, 03 Service.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.storage-loc",
+      "title": "Maintain storage location",
+      "tcode": "OX09",
+      "spro": "Enterprise Structure → Definition → Materials Management → Maintain Storage Location",
+      "why": "A place within a plant where stock is kept. Quantity only: valuation is at plant level.",
+      "needs": [
+        "mm.plant"
+      ],
+      "key_fields": "Plant, storage location (4 chars), description",
+      "check_table": "T001L",
+      "example": "FH01: SL01 Parts store, SL02 Vehicle yard.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.purch-org",
+      "title": "Maintain purchasing organisation",
+      "tcode": "OX08",
+      "spro": "Enterprise Structure → Definition → Materials Management → Maintain Purchasing Organization",
+      "why": "The unit that negotiates with vendors and is responsible for purchasing.",
+      "needs": [],
+      "key_fields": "Purchasing organisation (4 chars), description",
+      "check_table": "T024E",
+      "example": "FMH1: FH00 Fictional Motors Hyderabad purchasing.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.plant-cc",
+      "title": "Assign plant to company code",
+      "tcode": "OX18",
+      "spro": "Enterprise Structure → Assignment → Logistics – General → Assign Plant to Company Code",
+      "why": "This is the link that makes stock values post to the company code's GL. A plant belongs to exactly one company code.",
+      "needs": [
+        "mm.plant",
+        "es.company-code"
+      ],
+      "key_fields": "Company code, plant",
+      "check_table": "T001K (valuation area → company code)",
+      "example": "FH01 → FMH1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.ba-plant",
+      "title": "Assign business area to plant / valuation area and division",
+      "tcode": "OMJ7",
+      "spro": "Enterprise Structure → Assignment → Logistics – General → Assign Business Area to Plant/Valuation Area and Division",
+      "why": "Derives the business area on logistics postings from plant + division, so MM and SD documents carry it automatically.",
+      "needs": [
+        "mm.plant",
+        "mm.division",
+        "es.business-area"
+      ],
+      "key_fields": "Plant, division, business area",
+      "check_table": "T134G",
+      "example": "FH01 + 02 → BA01.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.porg-cc",
+      "title": "Assign purchasing organisation to company code",
+      "tcode": "OX01",
+      "spro": "Enterprise Structure → Assignment → Materials Management → Assign Purchasing Organization to Company Code",
+      "why": "Links purchasing to the company code that pays the invoices.",
+      "needs": [
+        "mm.purch-org",
+        "es.company-code"
+      ],
+      "key_fields": "Purchasing organisation, company code",
+      "check_table": "T024E-BUKRS",
+      "example": "FH00 → FMH1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.porg-plant",
+      "title": "Assign purchasing organisation to plant",
+      "tcode": "OX17",
+      "spro": "Enterprise Structure → Assignment → Materials Management → Assign Purchasing Organization to Plant",
+      "why": "The purchasing organisation can buy for these plants.",
+      "needs": [
+        "mm.purch-org",
+        "mm.plant"
+      ],
+      "key_fields": "Purchasing organisation, plant",
+      "check_table": "T024W",
+      "example": "FH00 → FH01.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.omsy",
+      "title": "Maintain company code for materials management",
+      "tcode": "OMSY",
+      "spro": "Logistics – General → Material Master → Basic Settings → Maintain Company Codes for Materials Management",
+      "why": "Opens the MM posting period for the company code (separate from FI periods in OB52). MMPV moves it forward.",
+      "needs": [
+        "mm.plant-cc"
+      ],
+      "key_fields": "Company code, current year, current period, back postings allowed",
+      "check_table": "MARV",
+      "example": "FMH1: 2026 period 9.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.material-types",
+      "title": "Define attributes of material types",
+      "tcode": "OMS2",
+      "spro": "Logistics – General → Material Master → Basic Settings → Material Types → Define Attributes of Material Types",
+      "why": "The material type (ROH raw material, HAWA trading goods, ERSA spares) decides the views, quantity / value update per valuation area, price control default and allowed valuation classes.",
+      "needs": [],
+      "key_fields": "Material type, price control (S / V), quantity and value update per valuation area, account category reference",
+      "check_table": "T134, T134M",
+      "example": "HAWA trading goods for vehicles, ERSA spare parts, both price control V.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.tolerance",
+      "title": "Set tolerance limits (invoice verification)",
+      "tcode": "OMR6",
+      "spro": "Materials Management → Logistics Invoice Verification → Invoice Block → Set Tolerance Limits",
+      "why": "How far an invoice may differ from the PO or GR (price, quantity) before MIRO blocks it for payment.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Company code, tolerance key (PP price variance, BD small differences, DQ quantity), lower / upper limits",
+      "check_table": "T169G",
+      "example": "FMH1: PP ±5%, BD ±₹10.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.dup-invoice",
+      "title": "Set check for duplicate invoices",
+      "tcode": "OMRDC",
+      "spro": "Materials Management → Logistics Invoice Verification → Incoming Invoice → Set Check for Duplicate Invoices",
+      "why": "MIRO warns or stops if the same vendor invoice is entered twice, by comparing company code, reference and invoice date.",
+      "needs": [
+        "es.company-code"
+      ],
+      "key_fields": "Company code, check company code / reference / invoice date",
+      "check_table": "T169P (check)",
+      "example": "FMH1: all three checks on.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.default-tax",
+      "title": "Maintain default values for tax codes",
+      "tcode": "OMR2",
+      "spro": "Materials Management → Logistics Invoice Verification → Incoming Invoice → Maintain Default Values for Tax Codes",
+      "why": "Default tax codes that MIRO proposes (e.g. for unplanned delivery costs, or when no tax code is in the PO).",
+      "needs": [
+        "tax.codes"
+      ],
+      "key_fields": "Company code, input tax code, tax code for unplanned delivery costs",
+      "check_table": "T169V",
+      "example": "FMH1: G1.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.valuation-grouping",
+      "title": "Account determination for valuation area (grouping code)",
+      "tcode": "OMWD",
+      "spro": "Materials Management → Valuation and Account Assignment → Account Determination → Account Determination Without Wizard → Group Together Valuation Areas",
+      "why": "Activates the valuation grouping code per plant, so plants with the same chart of accounts can share or separate OBYC entries.",
+      "needs": [
+        "mm.plant-cc"
+      ],
+      "key_fields": "Valuation area (plant), company code, chart of accounts, valuation grouping code",
+      "check_table": "T001K-BWMOD",
+      "example": "FH01 → grouping code 0001.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.valuation-class",
+      "title": "Define valuation classes",
+      "tcode": "OMSK",
+      "spro": "Materials Management → Valuation and Account Assignment → Account Determination → Account Determination Without Wizard → Define Valuation Classes",
+      "why": "The valuation class in the material master (accounting view) is the key that picks the stock GL account in OBYC, so different material groups post to different accounts.",
+      "needs": [
+        "mm.material-types"
+      ],
+      "key_fields": "Valuation class (e.g. 3100 trading goods, 3030 spares), account category reference, material type link",
+      "check_table": "T025, T025K",
+      "example": "7920 Vehicles → 230100, 3030 Spares → 230200.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM configuration (MM consultant)",
+      "advanced": false
+    },
+    {
+      "id": "mm.inv-accounts",
+      "title": "Create GL accounts for inventory postings",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "Stock accounts (balance sheet) set to \"post automatically only\", and their offset accounts (consumption, change in stock).",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Balance sheet, group ASST, post automatically only",
+      "check_table": "SKB1-XINTB",
+      "example": "FMH1: 230100 Stock of vehicles, 230200 Stock of spares.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "FI-MM integration (FICO team)",
+      "advanced": false
+    },
+    {
+      "id": "mm.grir",
+      "title": "Create GR/IR clearing account",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "The goods received / invoice received clearing account bridges the GR and the invoice: credited at GR, debited at MIRO. Open item managed, post automatically only.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "Balance sheet, group LIAB, open item management, post automatically, sort key 014 (PO number)",
+      "check_table": "SKB1-XOPVW",
+      "example": "FMH1: 140900 GR/IR clearing.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "FI-MM integration (FICO team)",
+      "advanced": false
+    },
+    {
+      "id": "mm.obyc-bsx",
+      "title": "Assign inventory accounts for automatic postings (BSX)",
+      "tcode": "OBYC – BSX",
+      "spro": "Materials Management → Valuation and Account Assignment → Account Determination → Configure Automatic Postings",
+      "why": "Transaction key BSX = inventory posting. For each valuation grouping code + valuation class, the stock GL account.",
+      "needs": [
+        "mm.inv-accounts",
+        "mm.valuation-class",
+        "mm.valuation-grouping"
+      ],
+      "key_fields": "Chart of accounts, valuation grouping code, valuation class, GL account",
+      "check_table": "T030 (KTOSL = BSX)",
+      "example": "FMCA / 0001 / 7920 → 230100; 3030 → 230200.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "FI-MM integration (FICO team)",
+      "advanced": false
+    },
+    {
+      "id": "mm.obyc-wrx",
+      "title": "Assign GR/IR account for automatic postings (WRX)",
+      "tcode": "OBYC – WRX",
+      "spro": "Materials Management → Valuation and Account Assignment → Account Determination → Configure Automatic Postings",
+      "why": "Transaction key WRX = GR/IR clearing. One account usually serves all materials.",
+      "needs": [
+        "mm.grir"
+      ],
+      "key_fields": "Chart of accounts, GL account",
+      "check_table": "T030 (KTOSL = WRX)",
+      "example": "FMCA: WRX → 140900.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "FI-MM integration (FICO team)",
+      "advanced": false
+    },
+    {
+      "id": "mm.doc-types",
+      "title": "Document types and number ranges (MM)",
+      "tcode": "OBA7 / FBN1",
+      "spro": "Financial Accounting Global Settings → Document → Document Types / Document Number Ranges",
+      "why": "WE (goods receipt), WA (goods issue), RE (invoice receipt – gross), WL (goods issue / delivery) need number ranges in the company code.",
+      "needs": [
+        "gl.doc-types"
+      ],
+      "key_fields": "WE, WA, RE, WL; number ranges per fiscal year",
+      "check_table": "T003, NRIV",
+      "example": "FMH1: WE → 50, RE → 51 for 2026.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "FI-MM integration (FICO team)",
+      "advanced": false
+    },
+    {
+      "id": "mm.vendor",
+      "title": "Create or extend vendor master (purchasing)",
+      "tcode": "XK01 / MK01",
+      "spro": "Logistics → Materials Management → Purchasing → Master Data → Vendor → Central → Create",
+      "why": "Adds purchasing data (order currency, payment terms for purchasing, GR-based invoice verification) for the purchasing organisation.",
+      "needs": [
+        "ap.vendor",
+        "mm.porg-cc"
+      ],
+      "key_fields": "Vendor, company code, purchasing organisation, order currency, terms, GR-based IV",
+      "check_table": "LFM1",
+      "example": "Extend 100001 to purchasing organisation FH00.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data (MM team)",
+      "advanced": false
+    },
+    {
+      "id": "mm.material",
+      "title": "Create material master",
+      "tcode": "MM01",
+      "spro": "Logistics → Materials Management → Material Master → Material → Create",
+      "why": "Views: basic data, purchasing, plant / storage, accounting (valuation class, price control S or V, price). The accounting view is what FICO checks.",
+      "needs": [
+        "mm.material-types",
+        "mm.valuation-class",
+        "mm.plant"
+      ],
+      "key_fields": "Material, industry sector, material type, plant, storage location; accounting 1: valuation class, price control, moving average / standard price",
+      "check_table": "MARA (general), MARC (plant), MARD (storage location), MBEW (valuation)",
+      "example": "BP-001 Brake pad set, ERSA, valuation class 3030, price control V, ₹1,500.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Master data (MM team)",
+      "advanced": false
+    },
+    {
+      "id": "mm.po",
+      "title": "Create purchase order",
+      "tcode": "ME21N",
+      "spro": "Logistics → Materials Management → Purchasing → Purchase Order → Create → Vendor/Supplying Plant Known",
+      "why": "No accounting entry. The PO fixes vendor, material, quantity, price, plant and tax code, which GR and IR then use.",
+      "needs": [
+        "mm.vendor",
+        "mm.material"
+      ],
+      "key_fields": "Vendor, purchasing org, purchasing group, company code, material, quantity, price, plant, tax code",
+      "check_table": "EKKO (header), EKPO (items), EKBE (history)",
+      "example": "S1: 10 × BP-001 at ₹1,500 for FH01. S2: same with several materials.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P scenarios",
+      "advanced": false
+    },
+    {
+      "id": "mm.gr",
+      "title": "Goods receipt",
+      "tcode": "MIGO (101)",
+      "spro": "Logistics → Materials Management → Inventory Management → Goods Movement → Goods Receipt → For Purchase Order",
+      "why": "Movement type 101 against the PO. Accounting: Dr stock (BSX), Cr GR/IR (WRX) at PO price.",
+      "needs": [
+        "mm.po",
+        "mm.obyc-bsx",
+        "mm.obyc-wrx",
+        "mm.omsy"
+      ],
+      "key_fields": "PO number, movement type 101, quantity, storage location",
+      "check_table": "MKPF / MSEG (material document), BKPF / BSEG (accounting document, type WE)",
+      "example": "GR 10 × BP-001: Dr 230200 ₹15,000, Cr 140900 ₹15,000.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P scenarios",
+      "advanced": false
+    },
+    {
+      "id": "mm.ir",
+      "title": "Invoice receipt",
+      "tcode": "MIRO",
+      "spro": "Logistics → Materials Management → Logistics Invoice Verification → Document Entry → Enter Invoice",
+      "why": "Matches the vendor invoice to the PO / GR. Accounting: Dr GR/IR, Dr input tax, Cr vendor.",
+      "needs": [
+        "mm.gr",
+        "tax.codes"
+      ],
+      "key_fields": "Invoice date, reference, amount, tax code, PO reference",
+      "check_table": "RBKP / RSEG; BKPF / BSEG (type RE)",
+      "example": "Dr 140900 15,000, Dr 250100 1,350, Dr 250200 1,350, Cr vendor 17,700.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P scenarios",
+      "advanced": false
+    },
+    {
+      "id": "mm.park-invoice",
+      "title": "Park invoice",
+      "tcode": "MIR7",
+      "spro": "Logistics → Materials Management → Logistics Invoice Verification → Document Entry → Park Invoice",
+      "why": "S3: the invoice is entered and parked for review (no accounting entry), then posted from MIR4 / MIRO.",
+      "needs": [
+        "mm.gr"
+      ],
+      "key_fields": "As MIRO",
+      "check_table": "RBKP (status parked)",
+      "example": "S3: PO with GST → MIGO → park invoice → post invoice → payment.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P scenarios",
+      "advanced": false
+    },
+    {
+      "id": "mm.payment",
+      "title": "Outgoing payment for P2P",
+      "tcode": "F-53 / F110",
+      "spro": "Accounting → Financial Accounting → Accounts Payable → Document Entry → Outgoing Payment",
+      "why": "Pay the vendor and clear the MIRO invoice, manually or through the payment program.",
+      "needs": [
+        "mm.ir"
+      ],
+      "key_fields": "As F-53 / F110",
+      "check_table": "BSAK",
+      "example": "Pay 17,700 less TDS if applicable.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P scenarios",
+      "advanced": false
+    },
+    {
+      "id": "mm.price-v",
+      "title": "Price change with moving average price (V)",
+      "tcode": "ME21N / MIGO / MIRO",
+      "spro": "",
+      "why": "With price control V, a GR or invoice at a different price changes the moving average price; the difference goes to stock (if stock covers it).",
+      "needs": [
+        "mm.gr"
+      ],
+      "key_fields": "Price control V, PO price ≠ current price",
+      "check_table": "MBEW-VERPR (moving average), MBEW-LBKUM (stock)",
+      "example": "BP-001 at ₹1,500, buy 10 at ₹1,800 → new moving average price.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P scenarios",
+      "advanced": false
+    },
+    {
+      "id": "mm.prd-acct",
+      "title": "Create GL account for price difference",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "P&L account for differences between standard price and PO / invoice price.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "P&L statement account, group EXPN, post automatically",
+      "check_table": "SKB1",
+      "example": "FMH1: 510900 Price differences.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P scenarios",
+      "advanced": false
+    },
+    {
+      "id": "mm.obyc-prd",
+      "title": "Assign price difference account (PRD)",
+      "tcode": "OBYC – PRD",
+      "spro": "Materials Management → Valuation and Account Assignment → Account Determination → Configure Automatic Postings",
+      "why": "Transaction key PRD for the valuation class.",
+      "needs": [
+        "mm.prd-acct"
+      ],
+      "key_fields": "Chart of accounts, valuation grouping code, valuation class, debit / credit account",
+      "check_table": "T030 (KTOSL = PRD)",
+      "example": "FMCA / 0001 / 3030 → 510900.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P scenarios",
+      "advanced": false
+    },
+    {
+      "id": "mm.price-s",
+      "title": "Price change with standard price (S)",
+      "tcode": "ME21N / MIGO",
+      "spro": "",
+      "why": "With price control S, stock is always valued at standard; any difference between PO and standard goes to the PRD account.",
+      "needs": [
+        "mm.obyc-prd",
+        "mm.gr"
+      ],
+      "key_fields": "Price control S",
+      "check_table": "MBEW-STPRS",
+      "example": "Standard ₹1,500, PO ₹1,800 → Dr stock 15,000, Dr PRD 3,000, Cr GR/IR 18,000.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "P2P scenarios",
+      "advanced": false
+    },
+    {
+      "id": "mm.gbb-acct",
+      "title": "Create consumption account",
+      "tcode": "FS00",
+      "spro": "GL master: FS00",
+      "why": "P&L account for materials consumed by a cost centre; needs a primary cost element so a cost centre is required.",
+      "needs": [
+        "glpost.fs00"
+      ],
+      "key_fields": "P&L statement account, group EXPN",
+      "check_table": "SKB1",
+      "example": "FMH1: 510100 Consumption of spares.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Goods issue to cost centre",
+      "advanced": false
+    },
+    {
+      "id": "mm.obyc-gbb",
+      "title": "Assign consumption account for automatic postings (GBB)",
+      "tcode": "OBYC – GBB (VBR)",
+      "spro": "Materials Management → Valuation and Account Assignment → Account Determination → Configure Automatic Postings",
+      "why": "GBB = offsetting entry for inventory posting; account modifier VBR = consumption for internal goods issues (movement 201).",
+      "needs": [
+        "mm.gbb-acct"
+      ],
+      "key_fields": "Chart of accounts, valuation grouping code, account modifier VBR, valuation class, GL account",
+      "check_table": "T030 (KTOSL = GBB, KOMOK = VBR)",
+      "example": "FMCA / 0001 / VBR / 3030 → 510100.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Goods issue to cost centre",
+      "advanced": false
+    },
+    {
+      "id": "mm.gi-cc",
+      "title": "Goods issue to cost centre",
+      "tcode": "MIGO (201)",
+      "spro": "Logistics → Materials Management → Inventory Management → Goods Movement → Goods Issue",
+      "why": "S6: movement type 201 issues stock to a cost centre. Dr consumption (GBB-VBR) with cost centre, Cr stock (BSX).",
+      "needs": [
+        "mm.obyc-gbb",
+        "glpost.cost-centres",
+        "mm.gr"
+      ],
+      "key_fields": "Movement type 201, material, quantity, plant, storage location, cost centre",
+      "check_table": "MSEG, BSEG, COEP (CO line items)",
+      "example": "Issue 2 × BP-001 to CC_WSHOP: Dr 510100 3,000, Cr 230200 3,000.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "Goods issue to cost centre",
+      "advanced": false
+    },
+    {
+      "id": "mm.rep-stock",
+      "title": "Material list, stock overview and warehouse stock",
+      "tcode": "MM60 / MMBE / MB52",
+      "spro": "Logistics → Materials Management → Inventory Management → Environment → Stock",
+      "why": "MM60 lists materials; MMBE shows stock of one material by plant and storage location; MB52 lists warehouse stock with values.",
+      "needs": [
+        "mm.gr"
+      ],
+      "key_fields": "Material, plant, storage location",
+      "check_table": "MARD, MBEW",
+      "example": "MMBE for BP-001 in FH01 after the GR and GI.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM reports",
+      "advanced": false
+    },
+    {
+      "id": "mm.rep-po",
+      "title": "List of purchase orders",
+      "tcode": "ME2N",
+      "spro": "Logistics → Materials Management → Purchasing → Purchase Order → List Displays → By PO Number",
+      "why": "All POs with selection by vendor, material, plant, with what is still to be delivered or invoiced (scope of list).",
+      "needs": [
+        "mm.po"
+      ],
+      "key_fields": "PO number, vendor, plant, scope of list",
+      "check_table": "EKKO / EKPO / EKBE",
+      "example": "ME2N for purchasing org FH00.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM reports",
+      "advanced": false
+    },
+    {
+      "id": "mm.rep-value",
+      "title": "Stock value and GR/IR balances",
+      "tcode": "MB5L / MB5S",
+      "spro": "Logistics → Materials Management → Inventory Management → Environment → Balance Display",
+      "why": "MB5L reconciles stock value per valuation class with the stock GL accounts; MB5S lists GR/IR balances per PO (GR without IR or IR without GR), a key month-end check.",
+      "needs": [
+        "mm.gr"
+      ],
+      "key_fields": "Company code, valuation area, period; PO selection",
+      "check_table": "MBEW, EKBE",
+      "example": "MB5S in FMH1: the PO with GR but no invoice shows a balance.",
+      "optional": false,
+      "verified": false,
+      "my_notes": "",
+      "section": "MM reports",
+      "advanced": false
+    }
+  ]
+}
